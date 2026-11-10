@@ -101,6 +101,8 @@ foreach ($rawItems as $rawItem) {
         'discount_percent' => $discount,
         'line_subtotal' => $lineSubtotal,
         'line_total' => $lineTotal,
+        'purchase_price' => $product['purchase_price'] !== null ? (float) $product['purchase_price'] : null,
+        'image_path' => $product['image_path'],
     ];
 }
 
@@ -138,8 +140,8 @@ try {
     $orderId = (int) $stmt->fetchColumn();
 
     $itemStmt = $pdo->prepare(
-        'INSERT INTO order_items (order_id, product_id, brand, name, variant, quantity, unit_price, discount_percent, line_total)
-         VALUES (:order_id, :product_id, :brand, :name, :variant, :quantity, :unit_price, :discount_percent, :line_total)'
+        'INSERT INTO order_items (order_id, product_id, brand, name, variant, quantity, unit_price, discount_percent, line_total, purchase_price)
+         VALUES (:order_id, :product_id, :brand, :name, :variant, :quantity, :unit_price, :discount_percent, :line_total, :purchase_price)'
     );
     foreach ($lines as $line) {
         $itemStmt->execute([
@@ -152,6 +154,7 @@ try {
             'unit_price' => $line['unit_price'],
             'discount_percent' => $line['discount_percent'],
             'line_total' => $line['line_total'],
+            'purchase_price' => $line['purchase_price'],
         ]);
     }
 
@@ -177,6 +180,7 @@ try {
                 'unit_price' => $line['unit_price'],
                 'discount_percent' => $line['discount_percent'],
                 'line_total' => $line['line_total'],
+                'image_path' => $line['image_path'],
             ];
         }, $lines)
     );

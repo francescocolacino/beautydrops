@@ -205,4 +205,47 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // Admin, pagina Ordini: popup con incasso, costi e guadagno di un ordine.
+  var orderPopupTriggers = document.querySelectorAll('[data-order-popup-open]');
+  if (orderPopupTriggers.length) {
+    var openOrderPopup = null;
+    var orderPopupTrigger = null;
+    var closeOrderPopup = function () {
+      if (!openOrderPopup) return;
+      var popup = openOrderPopup;
+      openOrderPopup = null;
+      popup.classList.remove('open');
+      document.body.style.overflow = '';
+      window.setTimeout(function () {
+        // Se nel frattempo è stato riaperto, resta visibile.
+        if (!popup.classList.contains('open')) popup.hidden = true;
+      }, 220);
+      if (orderPopupTrigger) orderPopupTrigger.focus();
+    };
+    orderPopupTriggers.forEach(function (trigger) {
+      trigger.addEventListener('click', function () {
+        var popup = document.querySelector('[data-order-popup="' + trigger.getAttribute('data-order-popup-open') + '"]');
+        if (!popup) return;
+        closeOrderPopup();
+        openOrderPopup = popup;
+        orderPopupTrigger = trigger;
+        popup.hidden = false;
+        document.body.style.overflow = 'hidden';
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { popup.classList.add('open'); });
+        });
+        var dialog = popup.querySelector('[role="dialog"]');
+        if (dialog) dialog.focus();
+      });
+    });
+    document.querySelectorAll('[data-order-popup]').forEach(function (popup) {
+      popup.addEventListener('click', function (e) {
+        if (e.target === popup || e.target.closest('[data-order-popup-close]')) closeOrderPopup();
+      });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeOrderPopup();
+    });
+  }
+
 });

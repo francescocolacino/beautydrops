@@ -109,6 +109,11 @@ CREATE TABLE IF NOT EXISTS order_items (
   FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL
 );
 
+-- Prezzo d'acquisto del prodotto al momento dell'ordine, per calcolare in
+-- admin costo e guadagno netto anche se il listino cambia dopo. Solo admin:
+-- non finisce mai nel PDF né nella pagina di conferma del cliente.
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS purchase_price NUMERIC(10,2) NULL;
+
 -- Nessun admin di default: creare/aggiornare l'account amministratore con
 -- `php scripts/create-admin.php` impostando le variabili d'ambiente
 -- ADMIN_EMAIL e ADMIN_PASSWORD prima di eseguirlo.

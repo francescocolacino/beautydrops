@@ -300,6 +300,53 @@ function product_net_profit(?float $salePrice, ?float $purchasePrice): ?float
 }
 
 /**
+ * Conti di un ordine per l'admin. Per ogni riga: costo (acquisto + spedizione
+ * a pezzo, per la quantità) e guadagno netto su quanto paga il cliente, cioè
+ * sul totale riga già scontato. Le righe con prezzo "su richiesta" o senza
+ * prezzo d'acquisto restano fuori dai totali e vengono contate a parte, così
+ * il guadagno non risulta gonfiato da costi mancanti.
+ *
+ * @param array $items righe {quantity, line_total, purchase_price, ...}
+ * @return array{lines: array, revenue: float, cost: float, net: float, on_request: int, missing_cost: int}
+ */
+function order_profit_breakdown(array $items): array
+{
+    $lines = [];
+    $revenue = 0.0;
+    $cost = 0.0;
+    $onRequest = 0;
+    $missingCost = 0;
+
+    foreach ($items as $item) {
+        $quantity = (int)$item['quantity'];
+        $lineTotal = $item['line_total'] !== null ? (float)$item['line_total'] : null;
+        $unitCost = product_total_cost($item['purchase_price'] !== null ? (float)$item['purchase_price'] : null);
+        $lineCost = $unitCost !== null ? $unitCost * $quantity : null;
+        $lineNet = ($lineTotal !== null && $lineCost !== null) ? $lineTotal - $lineCost : null;
+
+        if ($lineTotal === null) {
+            $onRequest++;
+        } elseif ($lineCost === null) {
+            $missingCost++;
+        } else {
+            $revenue += $lineTotal;
+            $cost += $lineCost;
+        }
+
+        $lines[] = $item + ['unit_cost' => $unitCost, 'line_cost' => $lineCost, 'line_net' => $lineNet];
+    }
+
+    return [
+        'lines' => $lines,
+        'revenue' => $revenue,
+        'cost' => $cost,
+        'net' => $revenue - $cost,
+        'on_request' => $onRequest,
+        'missing_cost' => $missingCost,
+    ];
+}
+
+/**
  * Anteprima delle varianti per la tabella prodotti dell'admin: le prime
  * $limit come etichette più il numero di quelle nascoste ("+5"). Per le
  * varianti raggruppate un'etichetta per gruppo ("Colore: Nero, Bianco +2").

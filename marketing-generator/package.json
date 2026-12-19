@@ -1,0 +1,27 @@
+{
+  "name": "beautydrops-marketing-generator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Generatore locale di Instagram Stories per Beauty Drops. Strumento interno, separato dal sito.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "generate:offers": "node src/cli.js offers",
+    "generate:brands": "node src/cli.js brands",
+    "generate:all": "node src/cli.js all",
+    "preview": "node src/preview-server.js"
+  },
+  "dependencies": {
+    "@fontsource/playfair-display": "5.2.8",
+    "@fontsource/poppins": "5.2.7",
+    "@imgly/background-removal-node": "1.4.5",
+    "adm-zip": "0.5.16",
+    "playwright": "1.56.1",
+    "sharp": "0.34.5"
+  },
+  "overrides": {
+    "sharp": "$sharp"
+  }
+}

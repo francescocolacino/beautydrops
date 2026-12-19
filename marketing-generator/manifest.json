@@ -1,0 +1,664 @@
+{
+  "generated_at": "2026-11-09T14:42:18.465Z",
+  "data_source": {
+    "type": "local-export",
+    "offers_verified": false,
+    "stock_verified": false,
+    "database_status": "DATABASE_URL non impostata in questo ambiente",
+    "notes": [
+      "Database non raggiungibile: DATABASE_URL non impostata in questo ambiente. Usati gli export locali del progetto.",
+      "Le offerte esistono solo nel database: nessun export locale le contiene, quindi non sono verificabili.",
+      "Prezzi: backup del catalogo live del 2026-10-19; per i prodotti aggiunti dopo, prezzo del lotto di importazione. Eventuali modifiche successive dell'admin non sono incluse.",
+      "Giacenze non presenti negli export: la disponibilità non è verificabile."
+    ]
+  },
+  "offers_status": "non verificabili",
+  "summary": {
+    "active_offers_found": null,
+    "offer_stories": 0,
+    "brand_stories": 4,
+    "qa_failed": []
+  },
+  "offers_excluded": [],
+  "brand_exclusions": [],
+  "stories": [
+    {
+      "id": "brand-huda-beauty",
+      "kind": "brand",
+      "campaign": "Huda Beauty — Your Makeup Obsession",
+      "brand": "Huda Beauty",
+      "headline": "HUDA BEAUTY — YOUR MAKEUP OBSESSION",
+      "file": "output/brands/huda-beauty.png",
+      "products": [
+        {
+          "id": 159,
+          "brand": "Huda Beauty",
+          "source_name": "Easy Bake Setting Powder 20g",
+          "display_name": "Easy Bake Setting Powder",
+          "price": 14.99,
+          "price_label": "€ 14,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/gallery/huda-beauty/hu-1-cipria-grande.avif",
+              "sha256": "64feaeec69f10f07b0d53f0b7f5d406b33c18fa88e06e4dc81a9bec5ea0ff384",
+              "processing": "auto"
+            }
+          ]
+        },
+        {
+          "id": 162,
+          "brand": "Huda Beauty",
+          "source_name": "FAUX FILLER JELLY OIL 3.9ml",
+          "display_name": "Faux Filler Jelly Oil",
+          "price": 8.99,
+          "price_label": "€ 8,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/catalog/huda-beauty/faux-filler-jelly-oil-shades-label.jpg",
+              "sha256": "0147b79d3199599bed34e47d76658af1c6e97144cfdcbc27c6c247af69c9a8a0",
+              "processing": "auto"
+            },
+            {
+              "source": "assets/images/catalog/huda-beauty/faux-filler-jelly-oil-shades-label.jpg",
+              "sha256": "0147b79d3199599bed34e47d76658af1c6e97144cfdcbc27c6c247af69c9a8a0",
+              "processing": "auto"
+            },
+            {
+              "source": "assets/images/catalog/huda-beauty/faux-filler-jelly-oil-shades-label.jpg",
+              "sha256": "0147b79d3199599bed34e47d76658af1c6e97144cfdcbc27c6c247af69c9a8a0",
+              "processing": "auto"
+            }
+          ]
+        },
+        {
+          "id": 167,
+          "brand": "Huda Beauty",
+          "source_name": "Blush Filter Soft Glow Liquid Blush 4.5ml",
+          "display_name": "Blush Filter",
+          "price": 9.99,
+          "price_label": "€ 9,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/gallery/huda-beauty/hu-9-blush-filter-01.jpg",
+              "sha256": "43369932d40c139ff211df2fe5a7e4f50423180ab52415df65022025fb12dcbc",
+              "processing": "shapes"
+            },
+            {
+              "source": "assets/images/gallery/huda-beauty/hu-9-blush-filter-01.jpg",
+              "sha256": "43369932d40c139ff211df2fe5a7e4f50423180ab52415df65022025fb12dcbc",
+              "processing": "shapes"
+            },
+            {
+              "source": "assets/images/gallery/huda-beauty/hu-9-blush-filter-01.jpg",
+              "sha256": "43369932d40c139ff211df2fe5a7e4f50423180ab52415df65022025fb12dcbc",
+              "processing": "shapes"
+            }
+          ]
+        },
+        {
+          "id": 164,
+          "brand": "Huda Beauty",
+          "source_name": "High-Shine Lip Gloss 3.9ml",
+          "display_name": "High-Shine Lip Gloss",
+          "price": 8.99,
+          "price_label": "€ 8,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/catalog/updated-2026-09/164-high-shine-lip-gloss-cover.jpg",
+              "sha256": "af8e9645fcdc20963bb71423b2e280809481605a32b3118c82c6bd68a89d8518",
+              "processing": "shapes"
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "Dimensioni 1080 × 1920",
+          "pass": true,
+          "detail": "1080×1920 png"
+        },
+        {
+          "name": "PNG integro e non vuoto",
+          "pass": true,
+          "detail": "1468 KB"
+        },
+        {
+          "name": "Risorse caricate",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Logo originale, non deformato",
+          "pass": true,
+          "detail": "assets/images/beautydrops-logo.png"
+        },
+        {
+          "name": "Logo nell'area sicura",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Foto non deformate",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Prodotti nell'area sicura",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Foto originali del catalogo",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Nessun testo tagliato",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Testi nell'area sicura",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Testi leggibili su smartphone",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Contrasto dei testi",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Prezzi non sovrapposti ai prodotti",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Prezzi uguali alla sorgente",
+          "pass": true,
+          "detail": ""
+        }
+      ],
+      "passed": true,
+      "warnings": []
+    },
+    {
+      "id": "brand-sol-de-janeiro",
+      "kind": "brand",
+      "campaign": "Sol de Janeiro — Smells Like Summer",
+      "brand": "Sol de Janeiro",
+      "headline": "SMELLS LIKE SUMMER",
+      "file": "output/brands/sol-de-janeiro.png",
+      "products": [
+        {
+          "id": "lotto:2026-10-29-gruppo-2:0",
+          "brand": "Sol de Janeiro",
+          "source_name": "Perfume Mist 90ml Summer Edition",
+          "display_name": "Perfume Mist Summer Edition",
+          "price": 12.99,
+          "price_label": "€ 12,99",
+          "price_source": "lotto di importazione 2026-10-29-gruppo-2.json",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/catalog/sol-de-janeiro/summer-edition-summer-e-amor-label.jpg",
+              "sha256": "7db05b3b2692ad5fe5e0e5cd7353560c69b98c6e29a3d5eb363600adbef3585b",
+              "processing": "auto"
+            },
+            {
+              "source": "assets/images/catalog/sol-de-janeiro/summer-edition-carioca-crush-label.jpg",
+              "sha256": "02708f85171d8a70d57a8eba0a6e604d50859f0fb73b050c0668e6939632f0e3",
+              "processing": "auto"
+            },
+            {
+              "source": "assets/images/catalog/sol-de-janeiro/summer-edition-beijos-de-sol-label.jpg",
+              "sha256": "667231cd36d251ae2c6ec5cf3fcca2b16beae36792a9ec85f8f35d0ceb44f99e",
+              "processing": "auto"
+            }
+          ]
+        },
+        {
+          "id": 114,
+          "brand": "Sol de Janeiro",
+          "source_name": "Bum Bum Cream 240ML",
+          "display_name": "Bum Bum Cream",
+          "price": 14.99,
+          "price_label": "€ 14,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/uploads-backup/prod_6aa131f75c33b5.67866716.png",
+              "sha256": "bdcc905d1ad1051152d4ea89c20c7177ade34281e44bfb135a174b8eb62cf9ff",
+              "processing": "model"
+            }
+          ]
+        },
+        {
+          "id": 104,
+          "brand": "Sol de Janeiro",
+          "source_name": "Travel Set",
+          "display_name": "Travel Set",
+          "price": 14.99,
+          "price_label": "€ 14,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/catalog/updated-2026-09/104-travel-set-gallery1.jpeg",
+              "sha256": "6207b53ac7b96b4f9123fa1b1db33dd9af1bcd95626e7813115eb92520af8721",
+              "processing": "auto"
+            }
+          ]
+        },
+        {
+          "id": 115,
+          "brand": "Sol de Janeiro",
+          "source_name": "Crush Perfume Mist 90ml",
+          "display_name": "Crush Perfume Mist",
+          "price": 9.99,
+          "price_label": "€ 9,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/catalog/updated-2026-09/115-crush-perfume-mist-cover.jpeg",
+              "sha256": "b993e38a97c874f38b6ab93c89a4b1d03b01033fff78f8598bd1825f34f5bb52",
+              "processing": "photo"
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "Dimensioni 1080 × 1920",
+          "pass": true,
+          "detail": "1080×1920 png"
+        },
+        {
+          "name": "PNG integro e non vuoto",
+          "pass": true,
+          "detail": "1528 KB"
+        },
+        {
+          "name": "Risorse caricate",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Logo originale, non deformato",
+          "pass": true,
+          "detail": "assets/images/beautydrops-logo.png"
+        },
+        {
+          "name": "Logo nell'area sicura",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Foto non deformate",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Prodotti nell'area sicura",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Foto originali del catalogo",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Nessun testo tagliato",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Testi nell'area sicura",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Testi leggibili su smartphone",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Contrasto dei testi",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Prezzi non sovrapposti ai prodotti",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Prezzi uguali alla sorgente",
+          "pass": true,
+          "detail": ""
+        }
+      ],
+      "passed": true,
+      "warnings": []
+    },
+    {
+      "id": "brand-summer-fridays",
+      "kind": "brand",
+      "campaign": "Summer Fridays — Everyday Beauty Essentials",
+      "brand": "Summer Fridays",
+      "headline": "EVERYDAY BEAUTY ESSENTIALS",
+      "file": "output/brands/summer-fridays.png",
+      "products": [
+        {
+          "id": 39,
+          "brand": "Summer Fridays",
+          "source_name": "gloss",
+          "display_name": "Lip Butter Balm",
+          "price": 6.99,
+          "price_label": "€ 6,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/gallery/summer-fridays/su-1-product.jpg",
+              "sha256": "9bc733278dd93c9e6147697502da4f55fd491f2a42b938d914b33cf59504e19c",
+              "processing": "photo"
+            }
+          ]
+        },
+        {
+          "id": 46,
+          "brand": "Summer Fridays",
+          "source_name": "Jet Lag Mask 64g",
+          "display_name": "Jet Lag Mask",
+          "price": 14.99,
+          "price_label": "€ 14,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/gallery/summer-fridays/su-8-product.jpg",
+              "sha256": "fd360f71fda04e63e9e2ed53a90c159da0e2595023a7917b08ad31f359bba91c",
+              "processing": "shapes"
+            }
+          ]
+        },
+        {
+          "id": 40,
+          "brand": "Summer Fridays",
+          "source_name": "Lip Oil",
+          "display_name": "Lip Oil",
+          "price": 6.99,
+          "price_label": "€ 6,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/catalog/summer-fridays/dream-lip-oil-rose-bud-label.jpg",
+              "sha256": "4e9640622ec6a5986826a7af2e22d2ec0fb84225e477ab71ada2867910f543ac",
+              "processing": "model"
+            }
+          ]
+        },
+        {
+          "id": 44,
+          "brand": "Summer Fridays",
+          "source_name": "mini gloss set (4 in one)",
+          "display_name": "Mini Gloss Set",
+          "price": 9.99,
+          "price_label": "€ 9,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/gallery/summer-fridays/su-6-set-01.jpg",
+              "sha256": "b4fd009f99db91f510a3d374c3852d44c4f8f63404b978de59922794dc6d729f",
+              "processing": "auto"
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "Dimensioni 1080 × 1920",
+          "pass": true,
+          "detail": "1080×1920 png"
+        },
+        {
+          "name": "PNG integro e non vuoto",
+          "pass": true,
+          "detail": "1174 KB"
+        },
+        {
+          "name": "Risorse caricate",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Logo originale, non deformato",
+          "pass": true,
+          "detail": "assets/images/beautydrops-logo.png"
+        },
+        {
+          "name": "Logo nell'area sicura",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Foto non deformate",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Prodotti nell'area sicura",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Foto originali del catalogo",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Nessun testo tagliato",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Testi nell'area sicura",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Testi leggibili su smartphone",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Contrasto dei testi",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Prezzi non sovrapposti ai prodotti",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Prezzi uguali alla sorgente",
+          "pass": true,
+          "detail": ""
+        }
+      ],
+      "passed": true,
+      "warnings": []
+    },
+    {
+      "id": "brand-rare-beauty",
+      "kind": "brand",
+      "campaign": "Rare Beauty — Your Natural Glow",
+      "brand": "Rare Beauty",
+      "headline": "YOUR NATURAL GLOW",
+      "file": "output/brands/rare-beauty.png",
+      "products": [
+        {
+          "id": 56,
+          "brand": "Rare Beauty",
+          "source_name": "Soft Pinch Liquid Blush 13 colors",
+          "display_name": "Soft Pinch Liquid Blush",
+          "price": 9.99,
+          "price_label": "€ 9,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/catalog/updated-2026-09/56-soft-pinch-liquid-blush-cover.jpg",
+              "sha256": "ca1906f89a58763e235d63dd221b572965e616f7f1a0af07125e1d8f40aaa4ac",
+              "processing": "auto"
+            }
+          ]
+        },
+        {
+          "id": 60,
+          "brand": "Rare Beauty",
+          "source_name": "Soft Pinch Matte Bouncy Blush",
+          "display_name": "Soft Pinch Matte Bouncy Blush",
+          "price": 9.99,
+          "price_label": "€ 9,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/catalog/updated-2026-09/60-matte-bouncy-blush-gallery2.jpg",
+              "sha256": "24fa8f37ca6780fcdcb4fffce16f902e1c71821f2279ff5df01c3246f518f255",
+              "processing": "auto"
+            }
+          ]
+        },
+        {
+          "id": 59,
+          "brand": "Rare Beauty",
+          "source_name": "Positive Light Liquid Luminizer 15ml",
+          "display_name": "Positive Light Liquid Luminizer",
+          "price": 9.99,
+          "price_label": "€ 9,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/catalog/updated-2026-09/59-liquid-luminizer-cover.jpg",
+              "sha256": "a09882fe28797b998df9586405d0d629ec7b1ae3a4380a0d87c343c17abe8c56",
+              "processing": "auto"
+            }
+          ]
+        },
+        {
+          "id": 63,
+          "brand": "Rare Beauty",
+          "source_name": "Soft Pinch Contouring Liquide",
+          "display_name": "Soft Pinch Contouring Liquide",
+          "price": 14.99,
+          "price_label": "€ 14,99",
+          "price_source": "backup catalogo live del 2026-10-19",
+          "is_substitute": false,
+          "images": [
+            {
+              "source": "assets/images/catalog/updated-2026-09/63-contouring-liquide-cover.jpg",
+              "sha256": "21bce1bbdf8a66c00027d71e21826eab97a79027300d8fda09f2399794faad04",
+              "processing": "auto"
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "Dimensioni 1080 × 1920",
+          "pass": true,
+          "detail": "1080×1920 png"
+        },
+        {
+          "name": "PNG integro e non vuoto",
+          "pass": true,
+          "detail": "1591 KB"
+        },
+        {
+          "name": "Risorse caricate",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Logo originale, non deformato",
+          "pass": true,
+          "detail": "assets/images/beautydrops-logo.png"
+        },
+        {
+          "name": "Logo nell'area sicura",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Foto non deformate",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Prodotti nell'area sicura",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Foto originali del catalogo",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Nessun testo tagliato",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Testi nell'area sicura",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Testi leggibili su smartphone",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Contrasto dei testi",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Prezzi non sovrapposti ai prodotti",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Prezzi uguali alla sorgente",
+          "pass": true,
+          "detail": ""
+        }
+      ],
+      "passed": true,
+      "warnings": []
+    }
+  ]
+}

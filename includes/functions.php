@@ -37,6 +37,29 @@ const PRODUCT_TYPES = [
     'accessorio' => 'Accessorio',
 ];
 
+/**
+ * Categorie senza ancora prodotti reali: nella pagina categoria sostituiscono
+ * l'intera griglia con un avviso "in allestimento".
+ */
+const COMING_SOON_CATEGORIES = [
+    'abbigliamento' => [
+        'description' => 'Stiamo preparando la selezione di abbigliamento, borse e scarpe: trattiamo brand come Ralph Lauren, Dior, Gucci, Balenciaga, The North Face, Burberry, Tommy Hilfiger e molti altri.',
+        'brands' => ['Ralph Lauren', 'Dior', 'Gucci', 'Balenciaga', 'The North Face', 'Burberry', 'Tommy Hilfiger'],
+    ],
+];
+
+/**
+ * Categorie già con prodotti reali ma ancora in espansione: la pagina
+ * categoria mostra la griglia normale e in più un avviso sotto per gli altri
+ * brand in arrivo.
+ */
+const EXPANDING_CATEGORIES = [
+    'elettronica' => [
+        'description' => 'Stiamo ampliando ulteriormente la selezione tech e audio: in arrivo anche altri brand audio e accessori.',
+        'brands' => ['Marshall', 'Shure'],
+    ],
+];
+
 function product_type_label(?string $slug): string
 {
     return $slug !== null && isset(PRODUCT_TYPES[$slug]) ? PRODUCT_TYPES[$slug] : '';
@@ -148,9 +171,10 @@ function order_brands_by_priority(array $byBrand): array
  * Brand momentaneamente non ordinabili: restano visibili nel catalogo, ma la
  * pagina prodotto mostra un avviso in popup, il pulsante "Aggiungi al
  * carrello" è disattivato e gli ordini che li contengono vengono rifiutati.
- * Per renderli di nuovo ordinabili basta togliere il brand dall'elenco.
+ * Per renderli di nuovo ordinabili basta togliere il brand dall'elenco
+ * (es. ['Dior', 'YSL']); con l'elenco vuoto non compare nessun avviso.
  */
-const UNAVAILABLE_BRANDS = ['Dior', 'YSL'];
+const UNAVAILABLE_BRANDS = [];
 
 function is_brand_unavailable(string $brand): bool
 {
@@ -734,6 +758,18 @@ function delete_product_image(?string $imagePath): void
     if (is_file($fullPath)) {
         @unlink($fullPath);
     }
+}
+
+/**
+ * Link al PDF di un preventivo: passa da order-pdf.php, che controlla il
+ * codice segreto dell'ordine (i file in assets/orders/ non sono pubblici).
+ */
+function order_pdf_url(array $order): ?string
+{
+    if (empty($order['pdf_path']) || empty($order['access_token'])) {
+        return null;
+    }
+    return url('order-pdf.php?order=' . (int) $order['id'] . '&token=' . rawurlencode((string) $order['access_token']));
 }
 
 function url(string $path = ''): string

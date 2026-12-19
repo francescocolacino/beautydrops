@@ -34,7 +34,10 @@ $activeNav = $activeNav ?? '';
       <a href="<?= url('admin/offers.php') ?>" class="<?= $activeNav === 'offers' ? 'active' : '' ?>">Offerte</a>
       <a href="<?= url('admin/orders.php') ?>" class="<?= $activeNav === 'orders' ? 'active' : '' ?>">Ordini</a>
       <a href="<?= url('index.php') ?>" target="_blank" rel="noopener">Vedi sito</a>
-      <a href="<?= url('admin/logout.php') ?>" class="logout-link">Esci</a>
+      <form method="post" action="<?= url('admin/logout.php') ?>" class="logout-form">
+        <?= csrf_field() ?>
+        <button type="submit" class="logout-link">Esci</button>
+      </form>
     </nav>
   </div>
 </header>

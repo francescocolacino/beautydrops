@@ -23,6 +23,7 @@ $activeSlug = $activeSlug ?? null;
 <script src="<?= url('assets/js/transitions.js') ?>"></script>
 </head>
 <body>
+<a class="skip-link" href="#main">Vai al contenuto</a>
 <header class="site-header" id="siteHeader">
   <div class="container site-header-inner">
     <a href="<?= url('index.php') ?>" class="brand">
@@ -34,9 +35,9 @@ $activeSlug = $activeSlug ?? null;
         alt="Beauty Drops"
       >
     </a>
-    <nav class="main-nav" id="mainNav">
+    <nav class="main-nav" id="mainNav" aria-label="Categorie">
       <?php foreach (CATEGORIES as $navSlug => $navLabel): ?>
-        <a href="<?= url('category.php?slug=' . $navSlug) ?>" class="<?= $activeSlug === $navSlug ? 'active' : '' ?>"><?= h($navLabel) ?></a>
+        <a href="<?= url('category.php?slug=' . $navSlug) ?>" class="<?= $activeSlug === $navSlug ? 'active' : '' ?>"<?= $activeSlug === $navSlug ? ' aria-current="page"' : '' ?>><?= h($navLabel) ?></a>
       <?php endforeach; ?>
       <a href="<?= url('admin/login.php') ?>" class="admin-access-btn nav-only">Accesso Admin</a>
     </nav>
@@ -49,9 +50,9 @@ $activeSlug = $activeSlug ?? null;
 </header>
 
 <div class="cart-popup-overlay" id="cartPopupOverlay" hidden>
-  <div class="cart-popup" role="dialog" aria-modal="true" aria-label="Carrello">
+  <div class="cart-popup" role="dialog" aria-modal="true" aria-labelledby="cartPopupTitle" tabindex="-1">
     <div class="cart-popup-header">
-      <h3>Il tuo carrello</h3>
+      <h3 id="cartPopupTitle">Il tuo carrello</h3>
       <button type="button" class="cart-popup-close" id="cartPopupClose" aria-label="Chiudi">&times;</button>
     </div>
     <div class="cart-popup-items" id="cartPopupItems"></div>
@@ -64,3 +65,5 @@ $activeSlug = $activeSlug ?? null;
     </div>
   </div>
 </div>
+
+<main id="main" tabindex="-1">

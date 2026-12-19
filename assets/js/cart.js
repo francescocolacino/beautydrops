@@ -281,7 +281,7 @@
   function showAddedToast(info) {
     var el = ensureToast();
     var seq = ++toastSeq;
-    var imgHtml = info.image ? '<img src="' + info.image + '" alt="">' : '<div class="img-placeholder">BD</div>';
+    var imgHtml = info.image ? '<img src="' + escapeHtml(info.image) + '" alt="">' : '<div class="img-placeholder">BD</div>';
     el.innerHTML =
       '<div class="cart-toast-head">' +
         '<span class="cart-toast-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
@@ -451,7 +451,7 @@
         var div = document.createElement('div');
         div.className = 'cart-popup-item';
         var imgHtml = line.product.image
-          ? '<img src="' + line.product.image + '" alt="">'
+          ? '<img src="' + escapeHtml(line.product.image) + '" alt="">'
           : '<div class="img-placeholder">BD</div>';
         var priceHtml = line.unitPrice === null
           ? '<span class="price on-request">Su richiesta</span>'
@@ -481,6 +481,7 @@
 
     buildEnrichedCart(function (lines) {
       cartPageList.innerHTML = '';
+      cartPageList.removeAttribute('aria-busy');
       if (!lines.length) {
         cartPageList.innerHTML = '<p class="empty-state">Il carrello è vuoto. <a href="' + baseUrl + 'index.php">Torna al catalogo</a>.</p>';
         if (summaryEl) summaryEl.hidden = true;
@@ -508,7 +509,7 @@
         }
         var row = document.createElement('div');
         row.className = 'cart-line';
-        var imgHtml = line.product.image ? '<img src="' + line.product.image + '" alt="">' : '<div class="img-placeholder">BD</div>';
+        var imgHtml = line.product.image ? '<img src="' + escapeHtml(line.product.image) + '" alt="">' : '<div class="img-placeholder">BD</div>';
         var priceHtml;
         if (line.unitPrice === null) {
           priceHtml = '<span class="on-request">Prezzo su richiesta</span>';
@@ -521,10 +522,10 @@
             '<span class="final">' + formatPrice(line.lineTotal) + '</span>';
         }
         row.innerHTML =
-          '<a href="' + line.product.productUrl + '" class="cart-line-thumb">' + imgHtml + '</a>' +
+          '<a href="' + escapeHtml(line.product.productUrl) + '" class="cart-line-thumb">' + imgHtml + '</a>' +
           '<div class="cart-line-info">' +
             '<span class="brand">' + escapeHtml(line.product.brand) + '</span>' +
-            '<p class="name"><a href="' + line.product.productUrl + '">' + escapeHtml(line.product.name) + '</a></p>' +
+            '<p class="name"><a href="' + escapeHtml(line.product.productUrl) + '">' + escapeHtml(line.product.name) + '</a></p>' +
             (line.variant ? '<span class="variant">Variante: ' + escapeHtml(line.variant) + '</span>' : '') +
             (line.discount > 0 ? '<span class="cart-line-discount">Sconto quantità: -' + line.discount + '%</span>' : '') +
           '</div>' +
@@ -574,16 +575,33 @@
     var overlay = document.getElementById('cartPopupOverlay');
     var closeBtn = document.getElementById('cartPopupClose');
 
+    // Mentre il mini-carrello è aperto il resto della pagina è "inert": la
+    // tastiera e i lettori di schermo restano dentro il popup. Alla chiusura
+    // il focus torna dove era (di solito il pulsante del carrello).
+    var popupReturnFocus = null;
+    function setPageInert(inert) {
+      Array.prototype.forEach.call(document.body.children, function (el) {
+        if (el !== overlay && el.tagName !== 'SCRIPT') el.inert = inert;
+      });
+    }
     function openPopup() {
       if (!overlay) return;
+      popupReturnFocus = document.activeElement;
       renderPopup();
       overlay.hidden = false;
+      setPageInert(true);
       requestAnimationFrame(function () { overlay.classList.add('open'); });
+      var dialog = overlay.querySelector('.cart-popup');
+      if (dialog) dialog.focus();
     }
     function closePopup() {
-      if (!overlay) return;
+      if (!overlay || overlay.hidden) return;
       overlay.classList.remove('open');
+      setPageInert(false);
       window.setTimeout(function () { overlay.hidden = true; }, 200);
+      var target = popupReturnFocus && document.contains(popupReturnFocus) ? popupReturnFocus : cartButton;
+      popupReturnFocus = null;
+      if (target && target.focus) target.focus();
     }
 
     if (cartButton) cartButton.addEventListener('click', openPopup);
@@ -742,7 +760,7 @@
         var submitBtn = orderForm.querySelector('button[type=submit]');
         var errorEl = document.getElementById('orderFormError');
         if (errorEl) errorEl.hidden = true;
-        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Invio in corso...'; }
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Creo il preventivo…'; }
 
         fetch(baseUrl + 'order-submit.php', {
           method: 'POST',
@@ -761,12 +779,12 @@
               window.location.href = data.redirect;
             } else {
               if (errorEl) { errorEl.textContent = data.error || "Si è verificato un errore. Riprova."; errorEl.hidden = false; }
-              if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Genera ordine'; }
+              if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Genera preventivo'; }
             }
           })
           .catch(function () {
             if (errorEl) { errorEl.textContent = 'Errore di connessione. Riprova.'; errorEl.hidden = false; }
-            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Genera ordine'; }
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Genera preventivo'; }
           });
       });
     }

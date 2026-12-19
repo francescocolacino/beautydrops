@@ -10,7 +10,7 @@ require __DIR__ . '/includes/header.php';
   <p class="category-count">Rivedi gli articoli scelti, imposta le quantità e genera il preventivo in PDF.</p>
 
   <div class="cart-page-grid">
-    <div id="cartPageList">
+    <div id="cartPageList" aria-busy="true">
       <div role="status" aria-label="Caricamento carrello">
         <?php for ($i = 0; $i < 3; $i++): ?>
           <div class="skeleton-row">
@@ -43,20 +43,20 @@ require __DIR__ . '/includes/header.php';
         <p class="cart-summary-note">Sconto quantità automatico sulla stessa referenza: 2 pezzi −5%, 3-4 pezzi −10%, 5+ pezzi −15%.</p>
 
         <form id="cartOrderForm" hidden>
-          <p class="form-error" id="orderFormError" hidden></p>
+          <p class="form-error" id="orderFormError" role="alert" hidden></p>
           <div class="form-row">
             <label for="orderFirstName">Nome</label>
-            <input type="text" id="orderFirstName" name="firstName" required>
+            <input type="text" id="orderFirstName" name="firstName" autocomplete="given-name" maxlength="60" required>
           </div>
           <div class="form-row">
             <label for="orderLastName">Cognome</label>
-            <input type="text" id="orderLastName" name="lastName" required>
+            <input type="text" id="orderLastName" name="lastName" autocomplete="family-name" maxlength="60" required>
           </div>
           <div class="form-row">
             <label for="orderEmail">Email</label>
-            <input type="email" id="orderEmail" name="email" required>
+            <input type="email" id="orderEmail" name="email" autocomplete="email" maxlength="120" required>
           </div>
-          <button type="submit" class="btn btn-primary btn-block">Genera ordine</button>
+          <button type="submit" class="btn btn-primary btn-block">Genera preventivo</button>
           <p class="cart-summary-note">Non è un pagamento online: genereremo un PDF con il riepilogo da confermare privatamente con BeautyDrops.</p>
         </form>
       </div>

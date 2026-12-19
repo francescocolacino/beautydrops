@@ -78,7 +78,7 @@ require __DIR__ . '/../includes/admin-header.php';
           <td class="col-actions">
             <button type="button" class="btn btn-small" data-order-popup-open="<?= (int)$order['id'] ?>">Dettagli</button>
             <?php if (!empty($order['pdf_path'])): ?>
-              <a href="<?= url($order['pdf_path']) ?>" class="btn btn-small" target="_blank" rel="noopener">PDF</a>
+              <a href="<?= h(order_pdf_url($order)) ?>" class="btn btn-small" target="_blank" rel="noopener">PDF</a>
             <?php endif; ?>
           </td>
         </tr>

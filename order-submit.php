@@ -4,18 +4,38 @@ require_once __DIR__ . '/includes/pdf.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-function json_error(string $message): void
+/** Limiti di un preventivo: proteggono database e disco da invii abusivi. */
+const ORDER_MAX_BODY_BYTES = 32768;
+const ORDER_MAX_LINES = 50;
+const ORDER_MAX_QUANTITY = 99;
+const ORDER_MAX_NAME_CHARS = 60;
+const ORDER_MAX_EMAIL_CHARS = 120;
+/** Preventivi per visitatore (in 10 minuti) e per tutto il sito (in un'ora). */
+const ORDER_MAX_PER_CLIENT = 5;
+const ORDER_MAX_PER_HOUR = 120;
+
+function json_error(string $message, int $status = 200): never
 {
+    http_response_code($status);
     echo json_encode(['success' => false, 'error' => $message]);
     exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    json_error('Metodo non consentito.');
+    json_error('Metodo non consentito.', 405);
+}
+// Solo il carrello di questo sito può inviare preventivi: le richieste JSON
+// da un altro sito vengono bloccate dal browser, quelle che dichiarano di
+// arrivare da un altro sito le rifiuta il server.
+if (!request_is_same_origin() || !str_starts_with(strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? '')), 'application/json')) {
+    json_error('Richiesta non valida.', 403);
 }
 
-$body = json_decode(file_get_contents('php://input'), true);
+$raw = (string) file_get_contents('php://input', false, null, 0, ORDER_MAX_BODY_BYTES + 1);
+if (strlen($raw) > ORDER_MAX_BODY_BYTES) {
+    json_error('Il carrello è troppo grande: dividi l\'ordine in più preventivi.', 413);
+}
+$body = json_decode($raw, true);
 if (!is_array($body)) {
     json_error('Richiesta non valida.');
 }
@@ -28,11 +48,17 @@ $rawItems = is_array($body['items'] ?? null) ? $body['items'] : [];
 if ($firstName === '' || $lastName === '') {
     json_error('Inserisci nome e cognome.');
 }
-if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+if (mb_strlen($firstName) > ORDER_MAX_NAME_CHARS || mb_strlen($lastName) > ORDER_MAX_NAME_CHARS) {
+    json_error('Nome e cognome possono avere al massimo ' . ORDER_MAX_NAME_CHARS . ' caratteri.');
+}
+if (strlen($email) > ORDER_MAX_EMAIL_CHARS || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     json_error('Inserisci un indirizzo email valido.');
 }
 if (empty($rawItems)) {
     json_error('Il carrello è vuoto.');
+}
+if (count($rawItems) > ORDER_MAX_LINES) {
+    json_error('Il carrello ha troppe righe: al massimo ' . ORDER_MAX_LINES . ' per preventivo.');
 }
 
 $pdo = get_db();
@@ -42,10 +68,16 @@ $lines = [];
 // se distribuiti su più varianti (es. 1 rosso + 1 blu = 2 pezzi = -5%).
 $quantityByProduct = [];
 foreach ($rawItems as $rawItem) {
+    if (!is_array($rawItem)) {
+        json_error('Riga del carrello non valida.');
+    }
     $productId = (int) ($rawItem['productId'] ?? 0);
     $quantity = (int) ($rawItem['quantity'] ?? 0);
     if ($productId <= 0 || $quantity <= 0) {
         json_error('Riga del carrello non valida.');
+    }
+    if ($quantity > ORDER_MAX_QUANTITY) {
+        json_error('Puoi ordinare al massimo ' . ORDER_MAX_QUANTITY . ' pezzi per riga: per quantità maggiori scrivi direttamente a BeautyDrops.');
     }
     $quantityByProduct[$productId] = ($quantityByProduct[$productId] ?? 0) + $quantity;
 }
@@ -119,6 +151,13 @@ foreach ($lines as $line) {
 }
 $discountTotal = round($subtotal - $total, 2);
 
+// Il limite si conta solo per i preventivi validi, pronti da salvare.
+if (!rate_limit_allow($pdo, 'order_submit', 'ip:' . client_ip(), ORDER_MAX_PER_CLIENT, 600)
+    || !rate_limit_allow($pdo, 'order_submit', 'site', ORDER_MAX_PER_HOUR, 3600)) {
+    json_error('Hai inviato molti preventivi in poco tempo: riprova tra qualche minuto.', 429);
+}
+
+$pdfPath = null;
 $pdo->beginTransaction();
 try {
     $token = generate_order_token();
@@ -191,7 +230,12 @@ try {
     $pdo->commit();
 } catch (Throwable $e) {
     $pdo->rollBack();
-    json_error('Impossibile completare l\'ordine. Riprova tra poco.');
+    // Il PDF di un ordine non salvato non deve restare sul disco.
+    if ($pdfPath !== null && is_file(ORDERS_DIR . basename($pdfPath))) {
+        unlink(ORDERS_DIR . basename($pdfPath));
+    }
+    error_log('Preventivo non salvato: ' . $e->getMessage());
+    json_error('Impossibile completare l\'ordine. Riprova tra poco.', 500);
 }
 
 echo json_encode([

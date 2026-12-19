@@ -95,8 +95,8 @@ require __DIR__ . '/includes/header.php';
 <section class="offers-section" id="offerte">
   <div class="container">
     <div class="section-heading" data-aos="fade-up">
-      <span class="eyebrow">Per un tempo limitato</span>
       <h2 class="section-title">Super Offerte</h2>
+      <p class="section-lead">Più prodotti insieme, a un prezzo unico.</p>
     </div>
     <div class="offer-cards">
       <?php foreach ($offers as $i => $offer): ?>
@@ -108,7 +108,7 @@ require __DIR__ . '/includes/header.php';
             <?php foreach (array_slice($offer['products'], 0, 4) as $p): ?>
               <div class="offer-thumb">
                 <?php if (!empty($p['image_path'])): ?>
-                  <img src="<?= h(url($p['image_path'])) ?>" alt="<?= h($p['name']) ?>" loading="lazy">
+                  <img src="<?= h(url($p['image_path'])) ?>" alt="" loading="lazy">
                 <?php else: ?>
                   <div class="img-placeholder">BD</div>
                 <?php endif; ?>
@@ -140,8 +140,8 @@ require __DIR__ . '/includes/header.php';
 <section class="new-arrivals-section">
   <div class="container">
     <div class="section-heading" data-aos="fade-up">
-      <span class="eyebrow">Novità in catalogo</span>
       <h2 class="section-title">Nuovi arrivi</h2>
+      <p class="section-lead">Gli ultimi prodotti entrati in catalogo.</p>
     </div>
     <div class="product-grid new-arrivals-grid">
       <?php foreach ($newArrivals as $i => $product): ?>
@@ -162,7 +162,6 @@ require __DIR__ . '/includes/header.php';
   <div class="container">
     <div class="quantity-promo-card" data-aos="fade-up">
       <div class="quantity-promo-text">
-        <span class="eyebrow">Sconto quantità automatico</span>
         <h2 class="section-title">Acquista di più, risparmia di più</h2>
         <p>Scegli più pezzi della stessa referenza — anche in colori o varianti diversi — e lo sconto si applica da solo nel carrello, senza bisogno di codici.</p>
       </div>

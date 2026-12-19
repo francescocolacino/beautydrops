@@ -7,23 +7,50 @@ if (is_admin_logged_in()) {
 
 $error = null;
 
+/**
+ * Tentativi sbagliati consentiti in LOGIN_WINDOW secondi: per indirizzo IP e,
+ * più larghi, per account (così nessuno può provare password all'infinito
+ * nemmeno cambiando indirizzo).
+ */
+const LOGIN_MAX_FAILURES_PER_IP = 5;
+const LOGIN_MAX_FAILURES_PER_ACCOUNT = 20;
+const LOGIN_WINDOW = 15 * 60;
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
 
-    $email = trim($_POST['email'] ?? '');
-    $password = $_POST['password'] ?? '';
+    $email = mb_substr(trim((string) ($_POST['email'] ?? '')), 0, 150);
+    $password = mb_substr((string) ($_POST['password'] ?? ''), 0, 200);
+    $pdo = get_db();
+    $ipKey = 'ip:' . client_ip();
+    $accountKey = 'account:' . mb_strtolower($email);
 
-    $stmt = get_db()->prepare('SELECT * FROM admins WHERE email = :email');
-    $stmt->execute(['email' => $email]);
-    $admin = $stmt->fetch();
+    if (rate_limit_count($pdo, 'admin_login', $ipKey, LOGIN_WINDOW) >= LOGIN_MAX_FAILURES_PER_IP
+        || rate_limit_count($pdo, 'admin_login', $accountKey, LOGIN_WINDOW) >= LOGIN_MAX_FAILURES_PER_ACCOUNT) {
+        http_response_code(429);
+        $error = 'Troppi tentativi non riusciti. Riprova tra 15 minuti.';
+    } else {
+        $stmt = $pdo->prepare('SELECT * FROM admins WHERE email = :email');
+        $stmt->execute(['email' => $email]);
+        $admin = $stmt->fetch();
 
-    if ($admin && password_verify($password, $admin['password_hash'])) {
-        session_regenerate_id(true);
-        $_SESSION['admin_id'] = $admin['id'];
-        redirect('/admin/dashboard.php');
+        // Si verifica sempre una password (anche se l'email non esiste), così il
+        // tempo di risposta non rivela quali email sono registrate.
+        $hash = $admin ? $admin['password_hash'] : '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+        if (password_verify($password, $hash) && $admin) {
+            rate_limit_clear($pdo, 'admin_login', $ipKey);
+            rate_limit_clear($pdo, 'admin_login', $accountKey);
+            session_regenerate_id(true);
+            $_SESSION['admin_id'] = $admin['id'];
+            $_SESSION['admin_last_seen'] = time();
+            redirect('/admin/dashboard.php');
+        }
+
+        rate_limit_record($pdo, 'admin_login', $ipKey);
+        rate_limit_record($pdo, 'admin_login', $accountKey);
+        usleep(400000);
+        $error = 'Email o password non corretti.';
     }
-
-    $error = 'Email o password non corretti.';
 }
 
 $pageTitle = 'Accesso Admin · ' . SITE_NAME;

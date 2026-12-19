@@ -114,6 +114,18 @@ CREATE TABLE IF NOT EXISTS order_items (
 -- non finisce mai nel PDF né nella pagina di conferma del cliente.
 ALTER TABLE order_items ADD COLUMN IF NOT EXISTS purchase_price NUMERIC(10,2) NULL;
 
+-- Limiti di frequenza (includes/security.php): tentativi di login admin
+-- sbagliati e preventivi inviati. client_key è un'impronta SHA-256 di IP o
+-- account, mai il valore in chiaro; le righe più vecchie di un giorno vengono
+-- cancellate in automatico.
+CREATE TABLE IF NOT EXISTS rate_limit_events (
+  id BIGSERIAL PRIMARY KEY,
+  bucket VARCHAR(40) NOT NULL,
+  client_key CHAR(64) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_rate_limit_events_lookup ON rate_limit_events (bucket, client_key, created_at);
+
 -- Nessun admin di default: creare/aggiornare l'account amministratore con
 -- `php scripts/create-admin.php` impostando le variabili d'ambiente
 -- ADMIN_EMAIL e ADMIN_PASSWORD prima di eseguirlo.

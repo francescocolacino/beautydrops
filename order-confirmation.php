@@ -21,7 +21,7 @@ if (!$order) {
 $pageTitle = 'Preventivo inviato · ' . SITE_NAME;
 require __DIR__ . '/includes/header.php';
 
-$pdfUrl = !empty($order['pdf_path']) ? url($order['pdf_path']) : null;
+$pdfUrl = order_pdf_url($order);
 ?>
 
 <section class="container">

@@ -20,6 +20,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
         $errors[] = 'Seleziona il file JSON dei prezzi d\'acquisto.';
+    } elseif ((int) ($file['size'] ?? 0) > 2 * 1024 * 1024) {
+        $errors[] = 'Il file è troppo grande (massimo 2 MB).';
     } else {
         try {
             $rows = json_decode((string)file_get_contents($file['tmp_name']), true, 512, JSON_THROW_ON_ERROR);

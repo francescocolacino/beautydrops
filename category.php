@@ -28,22 +28,10 @@ foreach ($byBrand as $brand => $items) {
 }
 $byBrand = order_brands_by_priority($byBrand);
 
-// Categorie senza ancora prodotti reali: sostituiscono l'intera griglia con
-// un avviso "in allestimento".
-$fullComingSoonSections = [
-    'abbigliamento' => [
-        'description' => 'Stiamo preparando la selezione di abbigliamento, borse e scarpe: trattiamo brand come Ralph Lauren, Dior, Gucci, Balenciaga, The North Face, Burberry, Tommy Hilfiger e molti altri.',
-        'brands' => ['Ralph Lauren', 'Dior', 'Gucci', 'Balenciaga', 'The North Face', 'Burberry', 'Tommy Hilfiger'],
-    ],
-];
-// Categorie già con prodotti reali ma ancora in espansione: mostrano la
-// griglia normale e in più un avviso sotto per gli altri brand in arrivo.
-$appendComingSoonSections = [
-    'elettronica' => [
-        'description' => 'Stiamo ampliando ulteriormente la selezione tech e audio: in arrivo anche altri brand audio e accessori.',
-        'brands' => ['Marshall', 'Shure'],
-    ],
-];
+// Avvisi "in allestimento" / "in arrivo": definiti in includes/functions.php
+// perché li legge anche l'assistente virtuale.
+$fullComingSoonSections = COMING_SOON_CATEGORIES;
+$appendComingSoonSections = EXPANDING_CATEGORIES;
 $isComingSoon = isset($fullComingSoonSections[$slug]);
 $comingSoon = $fullComingSoonSections[$slug] ?? null;
 $appendComingSoon = $appendComingSoonSections[$slug] ?? null;

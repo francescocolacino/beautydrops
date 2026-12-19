@@ -21,8 +21,12 @@ RUN mkdir -p /app/assets/images/products /app/assets/orders \
 
 ENV PORT=8080
 
+# Più processi PHP in parallelo: con un solo processo una richiesta lenta
+# (un PDF del preventivo, un upload di foto) bloccherebbe tutte le altre.
+ENV PHP_CLI_SERVER_WORKERS=4
+
 EXPOSE 8080
 
 USER www-data
 
-CMD ["sh", "-c", "php scripts/restore-uploads.php && php scripts/init-db.php &&php scripts/seed-catalog.php && php scripts/seed-galleries.php && (php scripts/seed-product-additions.php || echo 'Nuovi prodotti non importati: avvio comunque il sito') && (php scripts/seed-photo-updates.php || echo 'Foto non aggiornate: avvio comunque il sito') && php scripts/classify-product-types.php && if [ -n \"$ADMIN_EMAIL\" ] && [ -n \"$ADMIN_PASSWORD\" ]; then php scripts/create-admin.php; fi && exec php -d upload_max_filesize=10M -d post_max_size=60M -d max_file_uploads=30 -S 0.0.0.0:${PORT:-8080} -t /app"]
+CMD ["sh", "-c", "php scripts/restore-uploads.php && php scripts/init-db.php &&php scripts/seed-catalog.php && php scripts/seed-galleries.php && (php scripts/seed-product-additions.php || echo 'Nuovi prodotti non importati: avvio comunque il sito') && (php scripts/seed-photo-updates.php || echo 'Foto non aggiornate: avvio comunque il sito') && php scripts/classify-product-types.php && if [ -n \"$ADMIN_EMAIL\" ] && [ -n \"$ADMIN_PASSWORD\" ]; then php scripts/create-admin.php; fi && exec php -d display_errors=0 -d log_errors=1 -d expose_php=0 -d upload_max_filesize=10M -d post_max_size=60M -d max_file_uploads=30 -S 0.0.0.0:${PORT:-8080} -t /app /app/router.php"]

@@ -143,7 +143,7 @@ export DATABASE_URL="postgresql://utente:password@localhost:5432/beautydrops"
 psql "$DATABASE_URL" -f schema.sql
 ADMIN_EMAIL="admin@example.com" ADMIN_PASSWORD="cambia-questa-password" php scripts/create-admin.php
 
-php -S localhost:8000
+php -S localhost:8000 router.php
 ```
 
 Assicurati che `assets/images/products/` e `assets/orders/` siano scrivibili
@@ -199,6 +199,65 @@ La stessa logica di generazione (`scripts/lib/description-generator.php`)
 `data/catalog-products.json` (la fonte usata da un eventuale nuovo import a
 catalogo vuoto): tenerli sincronizzati evita che un redeploy da zero
 riporti indietro le vecchie descrizioni.
+
+## Assistente virtuale (chat)
+
+Sulle pagine pubbliche compare in basso a destra il pulsante "Hai domande?":
+apre una chat che risponde su colori/varianti, disponibilità, prezzi, offerte,
+sconti quantità e su come si ordina. I prodotti citati nelle risposte
+diventano card cliccabili verso la scheda prodotto; sulla scheda di un
+prodotto l'assistente sa quale prodotto il cliente sta guardando ("che colori
+ha?", "è disponibile subito?").
+
+Funziona **senza API esterne e senza chiavi**: le risposte le costruisce un
+motore PHP locale (`includes/chatbot.php`) che legge il catalogo pubblico dal
+database a ogni domanda. Riconosce brand (anche scritti male), tipi di
+prodotto in italiano e inglese, famiglie di colore, fasce di prezzo ("sotto i
+30 €"), disponibilità e offerte; se una ricerca non trova nulla allarga i
+filtri un passo alla volta. Non legge mai i prezzi d'acquisto. Non costa
+nulla e risponde in pochi millisecondi; il limite è che capisce domande sul
+catalogo, non conversazioni libere.
+
+File: `chat.php` (endpoint JSON), `includes/chatbot.php` (motore),
+`includes/chatbot-widget.php` (markup), `assets/js/chatbot.js`, stili in
+fondo ad `assets/css/style.css`.
+
+| Variabile | Default | A cosa serve |
+|---|---|---|
+| `CHATBOT_ENABLED` | attivo | `0` / `off` nasconde la chat |
+
+Protezioni: token CSRF obbligatorio, massimo 120 domande l'ora per sessione,
+domande lunghe al massimo 300 caratteri.
+
+## Sicurezza
+
+- `router.php` decide cosa è raggiungibile dal browser con il server PHP
+  integrato (che ignora `.htaccess`): solo le pagine della radice, quelle di
+  `admin/` e i file statici di `assets/`. `scripts/`, `includes/`, `data/`,
+  i file nascosti, `schema.sql` e il `Dockerfile` rispondono 404. Gli script
+  di `scripts/` girano comunque solo da riga di comando.
+- I preventivi PDF non sono più file pubblici: si scaricano da
+  `order-pdf.php` con il link personale mostrato nella pagina di conferma
+  (o dal pannello admin).
+- Login admin: dopo 5 tentativi falliti dallo stesso indirizzo (o 20 sullo
+  stesso account) il login si blocca per 15 minuti. La sessione admin scade
+  dopo 4 ore di inattività; "Esci" funziona solo dal pulsante del pannello.
+- Preventivi: accettati solo dal carrello del sito, con limiti su righe,
+  quantità e numero di invii (5 ogni 10 minuti per visitatore).
+- I limiti di frequenza sono salvati nella tabella `rate_limit_events`
+  (creata da `schema.sql` all'avvio), che contiene solo impronte anonime.
+- Intestazioni di sicurezza su ogni pagina (CSP, X-Frame-Options, HSTS su
+  HTTPS…), cookie di sessione `Secure` e `HttpOnly`, errori PHP non mostrati
+  ai visitatori.
+
+### Sviluppo locale con il router
+
+```bash
+php -S localhost:8000 router.php
+```
+
+Il container (`Dockerfile`) avvia il server allo stesso modo, con 4 worker
+(`PHP_CLI_SERVER_WORKERS`).
 
 ## Configurazione del database (`includes/db.php`)
 

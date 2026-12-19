@@ -129,7 +129,7 @@ $amount = static fn(float $value): string => number_format($value, 2, ',', '.');
 
     <?php if (!empty($order['pdf_path'])): ?>
       <div class="order-popup-actions">
-        <a href="<?= url($order['pdf_path']) ?>" class="btn btn-small" target="_blank" rel="noopener">Apri il PDF del preventivo</a>
+        <a href="<?= h(order_pdf_url($order)) ?>" class="btn btn-small" target="_blank" rel="noopener">Apri il PDF del preventivo</a>
       </div>
     <?php endif; ?>
   </div>

@@ -39,6 +39,8 @@ $activeSlug = $product['category'];
 // La foto principale deve esistere già al primo disegno della pagina, perché
 // la transizione dalla card possa "allargarsi" su di lei.
 $renderBlockingId = !empty($productImages) ? 'productGalleryMain' : null;
+// L'assistente virtuale (footer) sa così di quale prodotto si sta parlando.
+$chatbotProductId = (int)$product['id'];
 require __DIR__ . '/includes/header.php';
 ?>
 

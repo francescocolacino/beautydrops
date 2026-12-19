@@ -1,6 +1,14 @@
 document.addEventListener('DOMContentLoaded', function () {
   if (window.AOS) {
-    AOS.init({ duration: 600, once: true, offset: 60 });
+    // Con "riduci movimento" attivo nel sistema gli elementi compaiono subito.
+    AOS.init({
+      duration: 600,
+      once: true,
+      offset: 60,
+      disable: function () {
+        return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      }
+    });
   }
 
   var siteHeader = document.getElementById('siteHeader');
@@ -186,14 +194,18 @@ document.addEventListener('DOMContentLoaded', function () {
   if (unavailablePopup) {
     // Avviso dei brand momentaneamente non ordinabili (UNAVAILABLE_BRANDS in
     // includes/functions.php): si apre da solo all'arrivo sulla pagina.
+    var unavailableReturnFocus = document.activeElement;
     var closeUnavailablePopup = function () {
       unavailablePopup.classList.remove('open');
       window.setTimeout(function () { unavailablePopup.hidden = true; }, 220);
+      if (unavailableReturnFocus && unavailableReturnFocus.focus) unavailableReturnFocus.focus();
     };
     unavailablePopup.hidden = false;
     requestAnimationFrame(function () {
       requestAnimationFrame(function () { unavailablePopup.classList.add('open'); });
     });
+    var unavailableFirstAction = unavailablePopup.querySelector('.btn-primary');
+    if (unavailableFirstAction) unavailableFirstAction.focus();
     unavailablePopup.querySelectorAll('[data-unavailable-popup-close]').forEach(function (btn) {
       btn.addEventListener('click', closeUnavailablePopup);
     });

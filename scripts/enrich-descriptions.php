@@ -1,5 +1,10 @@
 <?php
 declare(strict_types=1);
+// Script di manutenzione: si esegue solo da riga di comando, mai dal browser.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 
 require_once __DIR__ . '/lib/description-generator.php';
 

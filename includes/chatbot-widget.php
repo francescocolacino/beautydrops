@@ -8,8 +8,8 @@
  */
 $chatbotProductId = isset($chatbotProductId) ? (int) $chatbotProductId : 0;
 $chatbotSuggestions = $chatbotProductId > 0
-    ? ['Che colori ha?', 'È disponibile subito?', 'Cosa ci abbino?', 'Come si ordina?']
-    : ['Cosa è disponibile subito?', 'Ci sono offerte?', 'Consigliami un blush', 'Come si ordina?'];
+    ? ['Che colori ha?', 'Quanto costa?', 'Cosa ci abbino?', 'Come si ordina?']
+    : ['Quali sono le novità?', 'Ci sono offerte?', 'Consigliami un blush', 'Come si ordina?'];
 ?>
 <div
   class="chatbot"
@@ -30,7 +30,7 @@ $chatbotSuggestions = $chatbotProductId > 0
       <span class="chatbot-avatar" aria-hidden="true">B</span>
       <div class="chatbot-heading">
         <h2 id="chatbotTitle">Assistente BeautyDrops</h2>
-        <p>Colori, disponibilità, prezzi e offerte</p>
+        <p>Colori, prezzi, novità e offerte</p>
       </div>
       <button type="button" class="chatbot-icon-btn" data-chatbot-reset title="Nuova conversazione" aria-label="Nuova conversazione">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7" stroke-linecap="round"/><path d="M4 4v4.5h4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -43,7 +43,7 @@ $chatbotSuggestions = $chatbotProductId > 0
     <div class="chatbot-messages" data-chatbot-messages>
       <template data-chatbot-welcome>
         <p>Ciao! Sono l'assistente di BeautyDrops.</p>
-        <p>Chiedimi quali colori ha un prodotto, cosa è disponibile subito, i prezzi o un consiglio: ti rispondo in base al catalogo.</p>
+        <p>Chiedimi quali colori ha un prodotto, i prezzi, le novità o un consiglio: ti rispondo in base al catalogo.</p>
       </template>
     </div>
 

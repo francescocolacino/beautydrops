@@ -4,8 +4,10 @@
  * esterno e nessuna chiave API. Capisce la domanda con parole chiave
  * (intenzioni, brand, tipi di prodotto, colori, budget) e con una ricerca nel
  * catalogo che tollera gli errori di battitura, poi compone la risposta con i
- * dati pubblici del database: colori e varianti, prezzi, disponibilità,
- * offerte attive e sconto quantità. Il prezzo d'acquisto non viene mai letto.
+ * dati pubblici del database: colori e varianti, prezzi, novità, offerte
+ * attive e sconto quantità. Il prezzo d'acquisto non viene mai letto; le
+ * scorte servono solo a ordinare i risultati e non vengono mai dette
+ * (disponibilità e tempi li conferma BeautyDrops con il preventivo).
  *
  * Endpoint: chat.php. Interfaccia: includes/chatbot-widget.php e
  * assets/js/chatbot.js. La variabile d'ambiente CHATBOT_ENABLED=0 lo spegne.
@@ -19,7 +21,7 @@ const CHATBOT_MAX_USER_CHARS = 300;
 const CHATBOT_MAX_PRODUCT_CARDS = 6;
 /**
  * Prodotti dell'ultima risposta che il browser rimanda con la domanda
- * successiva, per capire "quanto costano?" o "solo quelli disponibili".
+ * successiva, per capire "quanto costano?" o "solo quelli in offerta".
  */
 const CHATBOT_MAX_CONTEXT_IDS = 60;
 const CHATBOT_MAX_LISTED_VARIANTS = 30;
@@ -1002,7 +1004,7 @@ function chatbot_featured_rank(string $brand): int
  * pertinente. Ogni risultato porta con sé le tonalità che hanno dato match.
  *
  * @param array<int, array> $pool
- * @param array<string, bool> $options in_stock, orderable, in_offer, new, special, sort_price, recommend
+ * @param array<string, bool> $options in_offer, new, special, sort_price, recommend
  * @return list<array{product: array, score: float, variants: list<string>}>
  */
 function chatbot_rank(array $pool, array $query, array $catalog, array $options = []): array
@@ -1028,12 +1030,6 @@ function chatbot_rank(array $pool, array $query, array $catalog, array $options 
             continue;
         }
         if ($query['min_price'] !== null && ($price === null || $price < $query['min_price'] - 0.001)) {
-            continue;
-        }
-        if (!empty($options['in_stock']) && (int) $product['stock_quantity'] < 1) {
-            continue;
-        }
-        if (!empty($options['orderable']) && (int) $product['orderable_quantity'] < 1) {
             continue;
         }
         if (!empty($options['in_offer']) && !isset($catalog['offer_ids'][$product['id']])) {
@@ -1101,19 +1097,18 @@ function chatbot_rank(array $pool, array $query, array $catalog, array $options 
 // Pezzi di risposta
 // ---------------------------------------------------------------------------
 
-/** @return list<string> */
+/**
+ * Etichette sulle schede della chat. "Disponibile" e "Ordinabile" non si
+ * mostrano più (il sito è un catalogo, come le card delle pagine): restano
+ * l'offerta e l'avviso per i brand senza forniture.
+ *
+ * @return list<string>
+ */
 function chatbot_status_labels(array $product, array $catalog): array
 {
     $labels = [];
     if (is_brand_unavailable($product['brand'])) {
         $labels[] = 'Non ordinabile ora';
-    } else {
-        if ((int) $product['stock_quantity'] >= 1) {
-            $labels[] = 'Disponibile';
-        }
-        if ((int) $product['orderable_quantity'] >= 1) {
-            $labels[] = 'Ordinabile';
-        }
     }
     if (isset($catalog['offer_ids'][$product['id']])) {
         $labels[] = 'In offerta';
@@ -1121,25 +1116,22 @@ function chatbot_status_labels(array $product, array $catalog): array
     return $labels;
 }
 
-/** Frase sulla disponibilità, senza soggetto: "è disponibile subito, …". */
-function chatbot_availability_phrase(array $product): string
+/**
+ * Risposta a "è disponibile?": le scorte non si dicono al pubblico,
+ * disponibilità e tempi li conferma BeautyDrops con il preventivo.
+ */
+function chatbot_availability_text(array $product, string $title): string
 {
     if (is_brand_unavailable($product['brand'])) {
-        return 'al momento non è ordinabile, perché non riceviamo forniture del brand: tornerà disponibile a breve';
+        return $title . ' al momento non è ordinabile, perché non riceviamo forniture del brand: tornerà a breve.';
     }
-    $inStock = (int) $product['stock_quantity'] >= 1;
-    $orderable = (int) $product['orderable_quantity'] >= 1;
-    if ($inStock && $orderable) {
-        return 'è disponibile subito, con consegna rapida (e si può anche ordinare, se te ne servono di più)';
-    }
-    if ($inStock) {
-        return 'è disponibile subito, con consegna rapida';
-    }
-    if ($orderable) {
-        return 'è ordinabile: va ordinato apposta, quindi i tempi di consegna sono un po\' più lunghi';
-    }
-    return 'al momento non risulta né disponibile né ordinabile: chiedi a BeautyDrops se può procurarlo';
+    return 'Disponibilità e tempi di consegna di ' . $title . ' te li conferma BeautyDrops quando invii il preventivo: '
+        . 'aggiungilo al carrello e genera il PDF.';
 }
+
+/** Lo stesso, per domande generiche o su più prodotti. */
+const CHATBOT_AVAILABILITY_NOTE = 'Sul sito non indichiamo la disponibilità: è un catalogo. '
+    . 'Disponibilità e tempi di consegna te li conferma BeautyDrops quando invii il preventivo dal carrello.';
 
 function chatbot_price_text(array $product): string
 {
@@ -1271,16 +1263,13 @@ function chatbot_response(string $reply, array $products = [], array $suggestion
     ];
 }
 
-const CHATBOT_DEFAULT_SUGGESTIONS = ['Cosa è disponibile subito?', 'Ci sono offerte?', 'Consigliami un blush', 'Come si ordina?'];
+const CHATBOT_DEFAULT_SUGGESTIONS = ['Quali sono le novità?', 'Ci sono offerte?', 'Consigliami un blush', 'Come si ordina?'];
 
 function chatbot_product_suggestions(array $product, array $answered): array
 {
     $suggestions = [];
     if (count($product['variant_list']) >= 2 && !isset($answered['colors'])) {
         $suggestions[] = 'Che colori ha?';
-    }
-    if (!isset($answered['availability'])) {
-        $suggestions[] = 'È disponibile subito?';
     }
     if (!isset($answered['price'])) {
         $suggestions[] = 'Quanto costa?';
@@ -1311,8 +1300,7 @@ function chatbot_reply_info(array $topics): string
         $paragraphs[] = 'Sul sito non si paga nulla: il carrello genera solo un preventivo. Il metodo di pagamento si concorda direttamente con BeautyDrops quando confermi l\'ordine.';
     }
     if (isset($topics['shipping'])) {
-        $paragraphs[] = 'Spedizione, costi e tempi di consegna si concordano direttamente con BeautyDrops quando confermi l\'ordine. '
-            . 'In generale i prodotti con il bollino **Disponibile** sono pronti e arrivano prima; quelli **Ordinabile** vanno ordinati apposta e richiedono più tempo.';
+        $paragraphs[] = 'Spedizione, costi e tempi di consegna si concordano direttamente con BeautyDrops quando confermi l\'ordine.';
     }
     if (isset($topics['returns'])) {
         $paragraphs[] = 'Per resi, cambi, garanzie o domande sulla provenienza dei prodotti scrivi direttamente a BeautyDrops: ogni richiesta viene gestita in privato.';
@@ -1355,13 +1343,13 @@ function chatbot_reply_offers(PDO $pdo, array $catalog): array
         return chatbot_response(
             "Al momento non ci sono Super Offerte attive.\n\n" . $discount,
             [],
-            ['Cosa è disponibile subito?', 'Consigliami un rossetto', 'Come si ordina?']
+            ['Quali sono le novità?', 'Consigliami un rossetto', 'Come si ordina?']
         );
     }
     return chatbot_response(
         "Ecco le Super Offerte attive:\n" . implode("\n", $lines) . "\n\n" . $discount . "\nLe trovi anche nella homepage.",
         array_values($products),
-        ['Come si ordina?', 'Cosa è disponibile subito?', 'Consigliami un blush'],
+        ['Come si ordina?', 'Quali sono le novità?', 'Consigliami un blush'],
         array_values($products),
         $catalog
     );
@@ -1388,8 +1376,9 @@ function chatbot_reply_product_offer(PDO $pdo, array $product, array $catalog): 
 }
 
 /**
- * Risposta su un singolo prodotto: colori, prezzo, disponibilità, dettagli
- * o un riepilogo se la domanda non chiede nulla di specifico.
+ * Risposta su un singolo prodotto: colori, prezzo, dettagli o un riepilogo
+ * se la domanda non chiede nulla di specifico. A "è disponibile?" risponde
+ * con il rimando al preventivo, senza dire le scorte.
  */
 function chatbot_reply_product(array $product, array $query, array $catalog, array $highlight = []): array
 {
@@ -1417,7 +1406,7 @@ function chatbot_reply_product(array $product, array $query, array $catalog, arr
                     $paragraphs[] = "Tutte le varianti:\n" . implode("\n", chatbot_variant_lines($product, $highlight));
                 }
             } elseif ($count >= 2) {
-                $paragraphs[] = 'Dal nome non vedo tonalità ' . $label . ' per ' . $title . '. Ecco tutte quelle disponibili:' . "\n" . implode("\n", chatbot_variant_lines($product, $highlight));
+                $paragraphs[] = 'Dal nome non vedo tonalità ' . $label . ' per ' . $title . '. Ecco tutte le sue tonalità:' . "\n" . implode("\n", chatbot_variant_lines($product, $highlight));
             } else {
                 $paragraphs[] = $title . ' c\'è in un\'unica versione' . ($count === 1 ? ' (' . $product['variant_list'][0] . ')' : '') . ', quindi non ci sono altre tonalità da scegliere.';
             }
@@ -1425,7 +1414,7 @@ function chatbot_reply_product(array $product, array $query, array $catalog, arr
             $groups = count($product['variant_groups']);
             $intro = $groups > 1
                 ? $title . ' si sceglie per ' . chatbot_join(array_map('mb_strtolower', array_keys($product['variant_groups']))) . ':'
-                : $title . ' è disponibile in ' . $count . ' varianti:';
+                : $title . ' ha ' . $count . ' varianti:';
             $paragraphs[] = $intro . "\n" . implode("\n", chatbot_variant_lines($product, $highlight));
         } elseif ($count === 1) {
             $paragraphs[] = $title . ' c\'è in un\'unica versione: ' . $product['variant_list'][0] . '.';
@@ -1447,7 +1436,7 @@ function chatbot_reply_product(array $product, array $query, array $catalog, arr
 
     if ($wantsAvailability) {
         $answered['availability'] = true;
-        $paragraphs[] = ($paragraphs ? 'Quanto alla disponibilità, ' : $title . ' ') . chatbot_availability_phrase($product) . '.';
+        $paragraphs[] = chatbot_availability_text($product, $title);
     }
 
     if ($wantsDetails || !$specific) {
@@ -1455,7 +1444,9 @@ function chatbot_reply_product(array $product, array $query, array $catalog, arr
         $type = product_type_label($product['product_type'] ?? null);
         $summary = [$title . ($type !== '' ? ' · ' . $type : '')];
         $summary[] = 'Prezzo: ' . chatbot_price_text($product) . '.';
-        $summary[] = mb_strtoupper(mb_substr(chatbot_availability_phrase($product), 0, 1)) . mb_substr(chatbot_availability_phrase($product), 1) . '.';
+        if (is_brand_unavailable($product['brand'])) {
+            $summary[] = 'Al momento non è ordinabile: non riceviamo forniture del brand.';
+        }
         $count = count($product['variant_list']);
         if ($count >= 2) {
             $preview = array_slice($product['variant_list'], 0, 6);
@@ -1547,7 +1538,7 @@ function chatbot_reply_pairing(array $product, array $catalog): array
     if (count(array_unique(array_column($picked, 'brand'))) === 1 && $picked[0]['brand'] === $product['brand']) {
         $reply .= "\n\nSono tutti di " . $product['brand'] . ': stesso stile, e insieme vale anche lo sconto quantità se prendi più pezzi della stessa referenza.';
     }
-    return chatbot_response($reply, $picked, ['È disponibile subito?', 'Ci sono offerte?', 'Come si ordina?'], $picked, $catalog);
+    return chatbot_response($reply, $picked, ['Quanto costano?', 'Ci sono offerte?', 'Come si ordina?'], $picked, $catalog);
 }
 
 /**
@@ -1565,14 +1556,10 @@ function chatbot_reply_list(array $results, array $query, array $catalog, array 
 
     $shownCount = min($count, CHATBOT_MAX_PRODUCT_CARDS);
     $below = $count > CHATBOT_MAX_PRODUCT_CARDS ? ': ecco i primi ' . $shownCount . '.' : '.';
-    if (!empty($flags['in_stock'])) {
-        $intro = $count === 1
-            ? 'Disponibile subito, con consegna rapida, c\'è un prodotto.'
-            : 'Ci sono ' . $count . ' ' . $label . ' disponibili subito, con consegna rapida' . $below;
-    } elseif (!empty($flags['recommend'])) {
+    if (!empty($flags['recommend'])) {
         $intro = $label === 'prodotti'
-            ? 'Ecco qualche proposta, a partire da quelle disponibili subito.'
-            : 'Ecco i ' . $label . ' che ti consiglio, a partire da quelli disponibili subito.';
+            ? 'Ecco qualche proposta.'
+            : 'Ecco i ' . $label . ' che ti consiglio.';
     } elseif (!empty($flags['sort_price'])) {
         $intro = 'Ecco i ' . $label . ($count > CHATBOT_MAX_PRODUCT_CARDS ? ' più convenienti' : '') . ', dal prezzo più basso.';
     } elseif ($count === 1) {
@@ -1606,6 +1593,9 @@ function chatbot_reply_list(array $results, array $query, array $catalog, array 
     if (!empty($query['colors'])) {
         $paragraphs[] = 'È un\'indicazione basata sui nomi delle tonalità: guarda le foto nella scheda prima di scegliere.';
     }
+    if (isset($intents['availability'])) {
+        $paragraphs[] = CHATBOT_AVAILABILITY_NOTE;
+    }
     if ($count > CHATBOT_MAX_PRODUCT_CARDS) {
         // Si propone solo quello che la domanda non dice già.
         $refinements = [];
@@ -1627,9 +1617,6 @@ function chatbot_reply_list(array $results, array $query, array $catalog, array 
     }
 
     $suggestions = [];
-    if (empty($flags['in_stock']) && $count > 1) {
-        $suggestions[] = 'Solo quelli disponibili subito';
-    }
     if ($query['max_price'] === null && $count > 1) {
         $suggestions[] = 'Quelli sotto i 30 €';
     }
@@ -1663,7 +1650,7 @@ function chatbot_reply_brands(array $query, array $catalog): array
         return chatbot_response(
             'Abbiamo ' . chatbot_types_label($query['types']) . ' di ' . count($counts) . ' brand: ' . implode(', ', $parts) . '.' . "\n\nScrivimi il brand che ti interessa e ti mostro i prodotti.",
             [],
-            [chatbot_types_label($query['types']) . ' ' . $first, 'Solo quelli disponibili subito', 'Come si ordina?']
+            [chatbot_types_label($query['types']) . ' ' . $first, 'Ci sono offerte?', 'Come si ordina?']
         );
     }
 
@@ -1712,7 +1699,7 @@ function chatbot_reply_categories(array $catalog): array
     return chatbot_response(
         "Nel catalogo trovi:\n" . implode("\n", $lines) . "\n\nNel beauty ci sono trucco (viso, occhi, labbra), skincare, profumi e prodotti per capelli. Dimmi cosa cerchi e ti mostro i prodotti.",
         [],
-        ['Consigliami un rossetto', 'Skincare disponibile subito', 'Ci sono offerte?']
+        ['Consigliami un rossetto', 'Consigliami un siero', 'Ci sono offerte?']
     );
 }
 
@@ -1743,7 +1730,7 @@ function chatbot_reply_coming_soon(array $query, array $catalog): array
         array_unshift($paragraphs, chatbot_join(array_keys($query['upcoming'])) . ' non è ancora in catalogo.');
     }
     $paragraphs[] = 'Per richieste particolari puoi scrivere direttamente a BeautyDrops.';
-    return chatbot_response(implode("\n\n", $paragraphs), $products, ['Cosa è disponibile subito?', 'Ci sono offerte?', 'Che brand avete?'], $products, $catalog);
+    return chatbot_response(implode("\n\n", $paragraphs), $products, ['Quali sono le novità?', 'Ci sono offerte?', 'Che brand avete?'], $products, $catalog);
 }
 
 function chatbot_reply_fallback(array $query, ?array $focus, array $catalog): array
@@ -1755,7 +1742,7 @@ function chatbot_reply_fallback(array $query, ?array $focus, array $catalog): ar
     $reply = $intro . " Puoi chiedermi, per esempio:\n"
         . "- «che colori ha il Soft Pinch Blush?»\n"
         . "- «rossetti sotto i 25 €»\n"
-        . "- «cosa è disponibile subito?»\n"
+        . "- «quali sono le novità?»\n"
         . "- «ci sono offerte?»";
     if ($focus !== null) {
         return chatbot_response($reply, [], chatbot_product_suggestions($focus, []), [$focus], $catalog);
@@ -1765,7 +1752,7 @@ function chatbot_reply_fallback(array $query, ?array $focus, array $catalog): ar
 
 /**
  * Nessun prodotto rispetta tutti i filtri: si allenta un filtro alla volta
- * (colore, budget, disponibilità, brand) e si spiega cosa è cambiato.
+ * (colore, budget, brand) e si spiega cosa è cambiato.
  */
 function chatbot_reply_relaxed(array $pool, array $query, array $catalog, array $flags): array
 {
@@ -1776,9 +1763,6 @@ function chatbot_reply_relaxed(array $pool, array $query, array $catalog, array 
     }
     if ($query['max_price'] !== null || $query['min_price'] !== null) {
         $attempts[] = [['max_price' => null, 'min_price' => null], ['sort_price' => true], 'Nessun risultato per ' . $label . '. Ecco i più convenienti senza il limite di prezzo:'];
-    }
-    if (!empty($flags['in_stock'])) {
-        $attempts[] = [[], ['in_stock' => false], 'In questo momento non ci sono ' . $label . ' disponibili subito, ma questi si possono ordinare:'];
     }
     if (!empty($query['brands']) && (!empty($query['types']) || !empty($query['search']))) {
         $attempts[] = [['brands' => []], [], 'Di ' . chatbot_join(array_keys($query['brands'])) . ' non ho trovato quello che cerchi. Ecco cosa c\'è di simile di altri brand:'];
@@ -1876,7 +1860,7 @@ function chatbot_answer(PDO $pdo, string $message, int $pageProductId = 0, array
         } elseif (isset($intents['bye'])) {
             $reply = 'A presto e buono shopping su BeautyDrops!';
         } else {
-            $reply = 'Ciao! Sono l\'assistente di BeautyDrops: posso dirti che colori ha un prodotto, cosa è disponibile subito, i prezzi e le offerte. Cosa stai cercando?';
+            $reply = 'Ciao! Sono l\'assistente di BeautyDrops: posso dirti che colori ha un prodotto, i prezzi, le novità e le offerte. Cosa stai cercando?';
         }
         $suggestions = $focus !== null ? chatbot_product_suggestions($focus, []) : CHATBOT_DEFAULT_SUGGESTIONS;
         return chatbot_response($reply, [], $suggestions, $focus !== null ? [$focus] : [], $catalog);
@@ -1890,7 +1874,7 @@ function chatbot_answer(PDO $pdo, string $message, int $pageProductId = 0, array
         return chatbot_response(
             chatbot_reply_info($infoTopics),
             [],
-            $focus !== null ? chatbot_product_suggestions($focus, []) : ['Ci sono offerte?', 'Cosa è disponibile subito?', 'Consigliami un blush'],
+            $focus !== null ? chatbot_product_suggestions($focus, []) : ['Ci sono offerte?', 'Quali sono le novità?', 'Consigliami un blush'],
             $focus !== null ? [$focus] : [],
             $catalog
         );
@@ -1903,11 +1887,9 @@ function chatbot_answer(PDO $pdo, string $message, int $pageProductId = 0, array
         return chatbot_reply_brands($query, $catalog);
     }
 
+    // La disponibilità non è più un filtro: il sito non la mostra, e alle
+    // domande che la nominano si risponde con CHATBOT_AVAILABILITY_NOTE.
     $flags = [
-        'in_stock' => isset($intents['availability']) && (chatbot_contains_phrase($query['normalized'], 'subito')
-            || preg_match('/\b(disponibil\w*|pronta consegna|pronti|in stock)\b/', $query['normalized']) === 1)
-            && !chatbot_contains_phrase($query['normalized'], 'ordinabile') && !chatbot_contains_phrase($query['normalized'], 'ordinabili'),
-        'orderable' => chatbot_contains_phrase($query['normalized'], 'ordinabile') || chatbot_contains_phrase($query['normalized'], 'ordinabili'),
         'in_offer' => isset($intents['offers']) && ($hasEntities || !empty($focusList)),
         'new' => isset($intents['new']),
         'special' => isset($intents['special']),
@@ -1943,8 +1925,12 @@ function chatbot_answer(PDO $pdo, string $message, int $pageProductId = 0, array
                 'Lo sconto quantità si applica da solo nel carrello, senza codici: ' . chatbot_quantity_discount_text()
                     . ' sulla stessa referenza, anche scegliendo colori o varianti diversi. In più ci sono le Super Offerte in homepage.',
                 [],
-                ['Ci sono offerte?', 'Come si ordina?', 'Cosa è disponibile subito?']
+                ['Ci sono offerte?', 'Come si ordina?', 'Quali sono le novità?']
             );
+        }
+        if (isset($intents['availability']) && !$hasFilters && !$flags['new'] && !$flags['special']
+            && !isset($intents['recommend']) && !isset($intents['cheap'])) {
+            return chatbot_response(CHATBOT_AVAILABILITY_NOTE, [], ['Quali sono le novità?', 'Ci sono offerte?', 'Come si ordina?']);
         }
         if (isset($intents['categories']) && !$hasFilters) {
             return chatbot_reply_categories($catalog);
@@ -1953,10 +1939,10 @@ function chatbot_answer(PDO $pdo, string $message, int $pageProductId = 0, array
             return chatbot_response('Dimmi con quale prodotto vuoi abbinarlo, per esempio «cosa abbino al Soft Pinch Blush?», oppure apri la sua scheda e chiedimelo da lì.', [], CHATBOT_DEFAULT_SUGGESTIONS);
         }
         if ((isset($intents['colors']) || isset($intents['price']) || isset($intents['details'])) && !$hasFilters
-            && !isset($intents['cheap']) && !$flags['in_stock'] && !$flags['new'] && !$flags['special']) {
+            && !isset($intents['cheap']) && !$flags['new'] && !$flags['special']) {
             return chatbot_response('Di quale prodotto? Scrivimi il nome o il brand, per esempio «che colori ha il Pillow Talk?».', [], CHATBOT_DEFAULT_SUGGESTIONS);
         }
-        $catalogWide = $hasFilters || $flags['in_stock'] || $flags['orderable'] || $flags['new'] || $flags['special']
+        $catalogWide = $hasFilters || $flags['new'] || $flags['special']
             || isset($intents['cheap']) || isset($intents['recommend']);
         if (!$catalogWide) {
             return chatbot_reply_fallback($query, $focus, $catalog);
@@ -1966,10 +1952,10 @@ function chatbot_answer(PDO $pdo, string $message, int $pageProductId = 0, array
     // Ricerca: tra i prodotti dell'ultima risposta se la domanda li riprende,
     // altrimenti in tutto il catalogo.
     $pool = !$hasEntities && !empty($focusList) ? $focusList : $products;
-    if (!$hasEntities && empty($focusList) && isset($intents['recommend']) && !$hasFilters && !$flags['in_stock']) {
-        $results = chatbot_rank($products, $query, $catalog, ['recommend' => true, 'in_stock' => true]);
+    if (!$hasEntities && empty($focusList) && isset($intents['recommend']) && !$hasFilters) {
+        $results = chatbot_rank($products, $query, $catalog, ['recommend' => true]);
         $reply = chatbot_reply_list($results, $query, $catalog, ['recommend' => true]);
-        $reply['reply'] = "Volentieri! Per consigliarti meglio dimmi cosa cerchi: labbra, viso, occhi, skincare, profumi o capelli. Intanto ecco qualche proposta disponibile subito:";
+        $reply['reply'] = "Volentieri! Per consigliarti meglio dimmi cosa cerchi: labbra, viso, occhi, skincare, profumi o capelli. Intanto ecco qualche proposta:";
         $reply['suggestions'] = ['Consigliami un rossetto', 'Consigliami un siero', 'Consigliami un profumo', 'Ci sono offerte?'];
         return $reply;
     }
@@ -1977,7 +1963,7 @@ function chatbot_answer(PDO $pdo, string $message, int $pageProductId = 0, array
     $results = chatbot_rank($pool, $query, $catalog, $flags);
     if (empty($results)) {
         if (!empty($focusList) && !$hasEntities) {
-            $what = $flags['in_stock'] ? 'disponibile subito' : ($flags['in_offer'] ? 'in offerta' : 'che corrisponda');
+            $what = $flags['in_offer'] ? 'in offerta' : 'che corrisponda';
             return chatbot_response(
                 'Tra i prodotti che ti ho mostrato non ce n\'è nessuno ' . $what . '. Prova a cercare in tutto il catalogo, per esempio con il tipo di prodotto o il brand.',
                 [],

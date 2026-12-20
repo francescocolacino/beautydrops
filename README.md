@@ -203,17 +203,19 @@ riporti indietro le vecchie descrizioni.
 ## Assistente virtuale (chat)
 
 Sulle pagine pubbliche compare in basso a destra il pulsante "Hai domande?":
-apre una chat che risponde su colori/varianti, disponibilità, prezzi, offerte,
+apre una chat che risponde su colori/varianti, prezzi, novità, offerte,
 sconti quantità e su come si ordina. I prodotti citati nelle risposte
 diventano card cliccabili verso la scheda prodotto; sulla scheda di un
 prodotto l'assistente sa quale prodotto il cliente sta guardando ("che colori
-ha?", "è disponibile subito?").
+ha?", "quanto costa?"). Come il resto del sito, la chat non dice se un
+prodotto è disponibile o ordinabile: a chi lo chiede risponde che
+disponibilità e tempi di consegna li conferma BeautyDrops con il preventivo.
 
 Funziona **senza API esterne e senza chiavi**: le risposte le costruisce un
 motore PHP locale (`includes/chatbot.php`) che legge il catalogo pubblico dal
 database a ogni domanda. Riconosce brand (anche scritti male), tipi di
 prodotto in italiano e inglese, famiglie di colore, fasce di prezzo ("sotto i
-30 €"), disponibilità e offerte; se una ricerca non trova nulla allarga i
+30 €"), novità e offerte; se una ricerca non trova nulla allarga i
 filtri un passo alla volta. Non legge mai i prezzi d'acquisto. Non costa
 nulla e risponde in pochi millisecondi; il limite è che capisce domande sul
 catalogo, non conversazioni libere.

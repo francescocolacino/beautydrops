@@ -41,8 +41,8 @@ $activeSlug = $slug;
 require __DIR__ . '/includes/header.php';
 ?>
 
-<section class="category-hero cat-<?= h($slug) ?>" data-aos="fade-up">
-  <div class="container">
+<section class="category-hero cat-<?= h($slug) ?>">
+  <div class="container" data-aos="fade-up">
     <a href="<?= url('index.php') ?>" class="breadcrumb">&larr; Tutte le categorie</a>
     <h1><?= h(category_label($slug)) ?></h1>
     <?php if (!$isComingSoon): ?>

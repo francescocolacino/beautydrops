@@ -72,12 +72,14 @@ Sito web **vetrina/catalogo** (NON e-commerce con carrello o pagamenti) per lo s
 ### Card prodotto (vista pubblica)
 - Immagine, brand, nome prodotto
 - Varianti/colori disponibili (chip/tag)
-- I 3 bollini di stato — sempre visibili al pubblico
+- Bollini "In offerta" e "Special Edition" (i bollini "Disponibile" e "Ordinabile" non si mostrano più al pubblico: vedi sotto)
 - Prezzo (se impostato), altrimenti nessun prezzo mostrato
 
 ---
 
 ## 🏷 Sistema dei bollini (badge di stato)
+
+> **Aggiornamento (dicembre 2026):** su richiesta del titolare ("è un catalogo") i bollini **Disponibile** e **Ordinabile** non compaiono più nelle pagine pubbliche. Le quantità restano nel form prodotto e nell'admin; al pubblico restano solo **In offerta** e **Special Edition**. Non reintrodurli senza chiedere.
 
 I tre bollini sono **indipendenti tra loro e possono comparire insieme** sullo stesso prodotto (es. un prodotto può essere contemporaneamente "Disponibile" e "In offerta"). I primi due comunicano soprattutto la **velocità di consegna** al cliente.
 

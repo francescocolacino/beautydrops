@@ -4,12 +4,14 @@ require_once __DIR__ . '/auth.php';
 
 $pageTitle = $pageTitle ?? SITE_NAME;
 $activeSlug = $activeSlug ?? null;
+$bodyClass = $bodyClass ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#6f5d91">
 <title><?= h($pageTitle) ?></title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23c8a862'/><text x='50' y='66' font-size='48' font-family='Georgia,serif' fill='%23fff' text-anchor='middle'>B</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,11 +24,11 @@ $activeSlug = $activeSlug ?? null;
 <?php endif; ?>
 <script src="<?= url('assets/js/transitions.js') ?>"></script>
 </head>
-<body>
+<body<?= $bodyClass !== '' ? ' class="' . h($bodyClass) . '"' : '' ?>>
 <a class="skip-link" href="#main">Vai al contenuto</a>
 <header class="site-header" id="siteHeader">
   <div class="container site-header-inner">
-    <a href="<?= url('index.php') ?>" class="brand">
+    <a href="<?= url('index.php') ?>" class="brand logo-shine" aria-label="BeautyDrops, vai alla home">
       <img
         src="<?= url('assets/images/beautydrops-logo.png') ?>"
         class="brand-logo brand-logo-header"

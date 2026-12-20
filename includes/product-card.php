@@ -35,6 +35,8 @@ $cardSearchText = implode(' ', array_merge(
           <span class="chip chip-more">+<?= count($cardVariants) - 3 ?></span>
         <?php endif; ?>
       </div>
+      <?php /* Su telefono (due card per riga) al posto delle pillole. */ ?>
+      <span class="variant-count"><?= count($cardVariants) ?> <?= count($cardVariants) === 1 ? 'variante' : 'varianti' ?></span>
     <?php endif; ?>
     <?= render_product_badges($product, $activeOfferProductIds) ?>
     <?php if ($product['price'] !== null): ?>

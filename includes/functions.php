@@ -594,18 +594,17 @@ function get_active_offer_product_ids(PDO $pdo): array
     return array_map('intval', $rows);
 }
 
+/**
+ * Bollini pubblici di card e scheda prodotto: solo "Special Edition" e
+ * "In offerta". "Disponibile" e "Ordinabile" sono stati tolti su richiesta
+ * del titolare (il sito è un catalogo): le quantità restano nell'admin.
+ */
 function render_product_badges(array $product, array $activeOfferProductIds): string
 {
     $badges = [];
 
     if (!empty($product['is_special_edition'])) {
         $badges[] = '<span class="badge badge-special">Special Edition</span>';
-    }
-    if ((int)$product['stock_quantity'] >= 1) {
-        $badges[] = '<span class="badge badge-available">Disponibile</span>';
-    }
-    if ((int)$product['orderable_quantity'] >= 1) {
-        $badges[] = '<span class="badge badge-orderable">Ordinabile</span>';
     }
     if (in_array((int)$product['id'], $activeOfferProductIds, true)) {
         $badges[] = '<span class="badge badge-offer">In offerta</span>';

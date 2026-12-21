@@ -47,6 +47,13 @@ $categoryIcons = [
     'abbigliamento' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14l1 13H4L5 8Z" stroke-linejoin="round"/><path d="M9 9V6a3 3 0 0 1 6 0v3" stroke-linecap="round"/></svg>',
 ];
 
+// Nella lettera che esce dalla busta ci sono prodotti veri: i nuovi arrivi,
+// oppure quelli in offerta se non ci sono novità con la foto.
+$letterProducts = array_slice(array_values(array_filter(
+    array_merge($newArrivals, ...array_column($offers, 'products')),
+    fn($p) => !empty($p['image_path'])
+)), 0, 2);
+
 $pageTitle = 'BeautyDrops · Catalogo prodotti beauty';
 $bodyClass = 'page-home';
 require __DIR__ . '/includes/header.php';
@@ -96,6 +103,42 @@ require __DIR__ . '/includes/header.php';
         </a>
       <?php endforeach; ?>
     </nav>
+  </div>
+  <div class="container hero-newsletter">
+    <div class="newsletter-card" id="newsletter">
+      <div class="envelope" aria-hidden="true" data-envelope>
+        <div class="envelope-back"></div>
+        <div class="envelope-flap">
+          <svg class="envelope-flap-inside" viewBox="0 0 380 150" preserveAspectRatio="none"><path class="paper" d="M0 0h380L206 143q-16 13-32 0Z"/><path class="liner" d="M27 0h326L203 124q-13 10-26 0Z"/></svg>
+          <svg class="envelope-flap-outside" viewBox="0 0 380 150" preserveAspectRatio="none"><path d="M0 0h380L206 143q-16 13-32 0Z"/></svg>
+        </div>
+        <div class="envelope-slot">
+          <div class="envelope-letter">
+            <div class="envelope-letter-head">
+              <img src="<?= url('assets/images/beautydrops-logo.png') ?>" width="1942" height="809" alt="" loading="lazy">
+            </div>
+            <?php if (count($letterProducts) === 2): ?>
+              <div class="envelope-letter-products">
+                <?php foreach ($letterProducts as $letterProduct): ?>
+                  <span class="envelope-letter-photo"><img src="<?= h(url($letterProduct['image_path'])) ?>" alt="" loading="lazy"></span>
+                <?php endforeach; ?>
+              </div>
+            <?php endif; ?>
+          </div>
+        </div>
+        <svg class="envelope-front" viewBox="0 0 380 230" preserveAspectRatio="none">
+          <path class="side" d="M0 0 172 128 0 230Z"/>
+          <path class="side" d="M380 0 208 128 380 230Z"/>
+          <path class="bottom" d="M0 230 170 112q20-15 40 0l170 118Z"/>
+        </svg>
+        <span class="envelope-seal"><svg viewBox="0 0 24 24"><path d="M12 3.2c3.4 4.4 5.6 7.4 5.6 10.6a5.6 5.6 0 0 1-11.2 0C6.4 10.6 8.6 7.6 12 3.2Z"/></svg></span>
+      </div>
+      <div class="newsletter-copy">
+        <h2 class="newsletter-title">Offerte e&nbsp;novità via&nbsp;mail</h2>
+        <p class="newsletter-lead">Ti scriviamo solo quando c'è qualcosa di&nbsp;nuovo.</p>
+      </div>
+      <?php $newsletterSource = 'home'; $newsletterDark = true; require __DIR__ . '/includes/newsletter-form.php'; ?>
+    </div>
   </div>
 </section>
 
@@ -223,5 +266,6 @@ require __DIR__ . '/includes/header.php';
     </div>
   </div>
 </section>
+
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

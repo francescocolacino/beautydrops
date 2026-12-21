@@ -231,6 +231,70 @@ fondo ad `assets/css/style.css`.
 Protezioni: token CSRF obbligatorio, massimo 120 domande l'ora per sessione,
 domande lunghe al massimo 300 caratteri.
 
+## Newsletter
+
+Chi visita il sito lascia la mail in homepage, sotto le categorie, o nel
+footer di ogni pagina, riceve un link di conferma e solo dopo il clic entra tra gli
+iscritti. Le mail su offerte e nuovi arrivi partono **solo a mano** da
+**Admin → Newsletter**: si scelgono offerte e prodotti, si guarda
+l'anteprima, si manda una prova a sé stessi e poi a tutti. Modificare un
+prodotto o un'offerta non invia nulla.
+
+### Collegare Brevo
+
+Le mail le spedisce [Brevo](https://www.brevo.com/), che ha un piano gratuito
+con un limite di invii al giorno.
+
+1. Crea un account Brevo, aggiungi l'indirizzo da cui vuoi scrivere tra i
+   mittenti e confermalo.
+2. Crea una chiave API nella pagina "SMTP e API".
+3. Su Railway, nelle variabili del servizio, imposta le prime due voci della
+   tabella. La chiave non va mai scritta nella repository, che è pubblica.
+4. In **Admin → Newsletter** premi "Invia la prova" e controlla la mail
+   ricevuta, compreso il link per disiscriversi.
+
+| Variabile | Serve? | A cosa serve |
+|---|---|---|
+| `BREVO_API_KEY` | sì | Chiave API di Brevo |
+| `NEWSLETTER_SENDER_EMAIL` | sì | Mittente confermato su Brevo |
+| `NEWSLETTER_SENDER_NAME` | no | Nome del mittente, predefinito `BeautyDrops` |
+| `SITE_URL` | no | Indirizzo pubblico del sito per i link nelle mail; su Railway si usa da solo `RAILWAY_PUBLIC_DOMAIN` |
+| `BREVO_LIST_ID` | no | Lista Brevo da usare; senza, il sito ne crea una. Deve contenere solo gli iscritti di questo sito |
+
+Finché Brevo non è collegato le iscrizioni si raccolgono lo stesso e restano
+in attesa: poi si preme "Invia le conferme" (50 alla volta). Le iscrizioni
+mai confermate si cancellano dopo 30 giorni.
+
+### Disiscrizioni
+
+Ogni mail contiene il link per disiscriversi, gestito da Brevo. Prima di ogni
+invio il sito toglie dal proprio elenco chi si è disiscritto lì, e toglie da
+Brevo chi è stato rimosso dal pannello; se non ci riesce, l'invio si ferma.
+Se la lista su Brevo viene cancellata o svuotata per sbaglio, gli iscritti
+restano sul sito e nel pannello compare "Ricrea la lista".
+
+Se in "Mail inviate" un invio non risulta riuscito, guarda su Brevo se la
+campagna è partita prima di riprovare. Nelle mail finiscono solo dati
+pubblici: mai i prezzi d'acquisto. L'informativa è in `privacy.php`: il
+contatto indicato lì deve essere una casella che qualcuno legge.
+
+File: `includes/newsletter.php` (motore e testo delle mail),
+`includes/newsletter-form.php` (modulo), `newsletter-subscribe.php`
+(iscrizione), `newsletter.php` (conferma e disiscrizione),
+`email-image.php` (foto per le mail), `admin/newsletter.php` (pannello).
+
+### Test
+
+Usano un PostgreSQL locale chiamato `newsletter_test` e un finto Brevo: non
+partono mail vere e il database del sito non viene toccato. Da PowerShell:
+
+```powershell
+docker run --detach --rm --name beautydrops-newsletter-test-db --publish 127.0.0.1:55439:5432 --env POSTGRES_DB=newsletter_test --env POSTGRES_USER=newsletter_test --env POSTGRES_PASSWORD=local-test-only postgres:16-alpine
+$env:TEST_DATABASE_URL='postgresql://newsletter_test:local-test-only@127.0.0.1:55439/newsletter_test?sslmode=disable'
+php scripts/tests/newsletter-integration.php
+docker stop beautydrops-newsletter-test-db
+```
+
 ## Sicurezza
 
 - `router.php` decide cosa è raggiungibile dal browser con il server PHP

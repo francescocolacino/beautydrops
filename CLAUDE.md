@@ -113,6 +113,18 @@ Permette all'admin di raggruppare **uno o più prodotti** (anche uno solo) sotto
 
 ---
 
+## 💌 Newsletter
+
+Scelte del titolare (dicembre 2026), da non cambiare senza chiedere:
+- In homepage il modulo è una fascia piccola con la lettera animata, **subito sotto le categorie** (più in basso non la vedeva nessuno). C'è anche nel footer di tutte le pagine.
+- Doppia conferma: si entra tra gli iscritti solo dopo il clic sul link ricevuto via mail.
+- Le mail partono **solo a mano** da `admin/newsletter.php`, tramite Brevo. Nessun invio automatico quando cambia un prodotto o un'offerta.
+- Nelle mail mai `purchase_price`. La chiave Brevo sta solo nelle variabili di Railway.
+
+Configurazione, funzionamento e test: sezione "Newsletter" del `README.md`.
+
+---
+
 ## 🗃 Modello dati (schema MySQL)
 
 ```sql
@@ -209,6 +221,7 @@ Il sito deve restare leggero e veloce: preferire CSS puro + JS vanilla + eventua
 - [x] Upload immagine prodotto
 - [x] Animazioni hover/scroll-reveal su card prodotto e offerta
 - [x] Design responsive mobile-first
+- [x] Newsletter: iscrizione con doppia conferma e invio manuale dall'admin
 - [ ] Deploy su hosting PHP/MySQL con link pubblico funzionante
 
 ---

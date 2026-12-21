@@ -126,6 +126,54 @@ CREATE TABLE IF NOT EXISTS rate_limit_events (
 );
 CREATE INDEX IF NOT EXISTS idx_rate_limit_events_lookup ON rate_limit_events (bucket, client_key, created_at);
 
+-- Newsletter (includes/newsletter.php). Doppia conferma: chi lascia la mail
+-- resta 'pending' finché non clicca il link della mail di conferma; solo i
+-- 'confirmed' entrano nella lista Brevo a cui partono gli aggiornamenti.
+-- Chi si disiscrive viene cancellato, senza tenerne traccia. token serve ai
+-- link di conferma e disiscrizione.
+CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+  id BIGSERIAL PRIMARY KEY,
+  email VARCHAR(254) NOT NULL,
+  token CHAR(64) NOT NULL UNIQUE,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed')),
+  brevo_synced BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  confirmation_sent_at TIMESTAMPTZ NULL,
+  confirmed_at TIMESTAMPTZ NULL,
+  consent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  consent_version VARCHAR(30) NOT NULL DEFAULT 'newsletter-2026-12',
+  source VARCHAR(20) NOT NULL DEFAULT 'home'
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_newsletter_subscribers_email ON newsletter_subscribers (LOWER(email));
+
+-- Coda persistente delle rimozioni: una disiscrizione non si perde se Brevo
+-- è temporaneamente irraggiungibile. La riga viene eliminata a sincronizzazione riuscita.
+CREATE TABLE IF NOT EXISTS newsletter_removals (
+  email VARCHAR(254) PRIMARY KEY,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Storico degli aggiornamenti inviati dal pannello admin.
+CREATE TABLE IF NOT EXISTS newsletter_campaigns (
+  id BIGSERIAL PRIMARY KEY,
+  subject VARCHAR(150) NOT NULL,
+  brevo_campaign_id BIGINT NULL,
+  recipients INTEGER NOT NULL DEFAULT 0,
+  offers_count INTEGER NOT NULL DEFAULT 0,
+  products_count INTEGER NOT NULL DEFAULT 0,
+  sent BOOLEAN NOT NULL DEFAULT FALSE,
+  error VARCHAR(255) NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Piccole impostazioni salvate dall'app (es. l'id della lista Brevo creata
+-- in automatico e l'ultimo controllo delle disiscrizioni fatte da Brevo).
+CREATE TABLE IF NOT EXISTS site_settings (
+  key VARCHAR(60) PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Nessun admin di default: creare/aggiornare l'account amministratore con
 -- `php scripts/create-admin.php` impostando le variabili d'ambiente
 -- ADMIN_EMAIL e ADMIN_PASSWORD prima di eseguirlo.

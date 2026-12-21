@@ -632,6 +632,305 @@ button, input, select, textarea { font-family: inherit; }
 
 .product-grid.new-arrivals-grid { margin-top: 0; }
 
+/* ---------- Newsletter: tessera in home e modulo condiviso ---------- */
+
+/* Fascia sottile subito sotto le categorie: lilla scuro, per staccarsi dalle
+   tessere pastello. La lettera esce dal bordo in alto. */
+.hero-newsletter { position: relative; z-index: 1; margin-top: 36px; }
+
+.newsletter-card {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 12px 14px;
+  align-items: center;
+  padding: 16px 16px 14px;
+  border-radius: var(--radius);
+  background: var(--lilac-fill);
+  color: var(--color-cream);
+  box-shadow: 0 14px 30px rgba(69, 55, 92, 0.26);
+  scroll-margin-top: 190px;
+  animation: hero-rise 0.9s var(--ease-lux) 0.62s backwards;
+}
+
+.newsletter-copy { min-width: 0; }
+.newsletter-card .newsletter-signup { grid-column: 1 / -1; }
+
+.newsletter-title {
+  margin: 0;
+  color: inherit;
+  font-size: 1.32rem;
+  line-height: 1.2;
+}
+
+.newsletter-lead { margin: 6px 0 0; color: var(--color-cream-soft); font-size: 0.86rem; line-height: 1.45; }
+
+/* Campo e pulsante in un'unica pillola. */
+.newsletter-field {
+  display: flex;
+  gap: 4px;
+  max-width: 480px;
+  padding: 5px;
+  border: 1px solid rgba(87, 70, 114, 0.22);
+  border-radius: 999px;
+  background: var(--color-surface);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.newsletter-field:focus-within {
+  border-color: var(--color-lilac);
+  box-shadow: 0 0 0 3px rgba(111, 93, 145, 0.22);
+}
+
+.newsletter-field:has([aria-invalid="true"]) { border-color: var(--color-red); }
+
+.newsletter-field input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 8px 11px 18px;
+  border: 0;
+  outline: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text);
+  /* 16px: sotto questa misura iPhone ingrandisce la pagina al tocco. */
+  font-size: 1rem;
+}
+
+.newsletter-field input::placeholder { color: var(--color-text-soft); opacity: 1; }
+.newsletter-field .btn { flex-shrink: 0; min-width: 112px; min-height: 46px; box-shadow: none; }
+.newsletter-field .btn:hover { transform: none; }
+.newsletter-field .btn:disabled { opacity: 0.75; cursor: wait; }
+
+.newsletter-error { margin: 10px 0 0 18px; color: #97274a; font-size: 0.86rem; font-weight: 500; }
+.newsletter-error:empty { display: none; }
+
+.newsletter-terms {
+  max-width: 480px;
+  margin: 12px 0 0;
+  padding: 0 18px;
+  color: #5b4c70;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.newsletter-terms a,
+.newsletter-again { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Campo civetta per i programmi automatici: fuori dallo schermo. */
+.newsletter-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+.newsletter-done { max-width: 480px; outline: 0; animation: newsletter-done 0.6s var(--ease-lux) both; }
+.newsletter-done p { margin: 0; }
+.newsletter-done .newsletter-done-title { margin-bottom: 6px; font-family: var(--font-title); font-size: 1.35rem; font-weight: 700; }
+
+.newsletter-again {
+  margin-top: 10px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+@keyframes newsletter-done {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+/* La busta: retro, ali, lettera, tasca davanti. Le misure sono in
+   percentuale del riquadro 380 x 452; la busta occupa gli ultimi 230. Dentro
+   si usa cqw (centesimi della sua larghezza), così si rimpicciolisce intera. */
+.envelope {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 380 / 452;
+  margin-top: -46px;
+  container-type: inline-size;
+  perspective: 1100px;
+  pointer-events: none;
+}
+
+.envelope > * { position: absolute; }
+.envelope svg { display: block; width: 100%; height: 100%; }
+
+.envelope-back {
+  right: 0;
+  bottom: 1px;
+  left: 0;
+  height: 50.9%;
+  border-radius: 1cqw 1cqw 5cqw 5cqw;
+  background: linear-gradient(#d8bf88, #c9b98f);
+}
+
+.envelope-flap {
+  top: 49.1%;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 33.2%;
+  transform: rotateX(180deg);
+  transform-origin: top;
+  transform-style: preserve-3d;
+  transition: transform 0.6s var(--ease-lux), z-index 0s linear 0.2s;
+}
+
+.envelope-flap svg { position: absolute; inset: 0; backface-visibility: hidden; }
+.envelope-flap-inside { transform: rotateY(180deg); }
+.envelope-flap-inside .paper { fill: #c8b8dd; }
+.envelope-flap-inside .liner { fill: #ead7a8; }
+.envelope-flap-outside { filter: drop-shadow(0 1px 3px rgba(69, 55, 92, 0.3)); }
+.envelope-flap-outside path { fill: #cdbfe1; }
+
+.envelope-slot {
+  inset: 0 0 1px;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: 0 0 5cqw 5cqw;
+}
+
+.envelope-letter {
+  position: absolute;
+  top: 4%;
+  left: 9%;
+  width: 82%;
+  height: 80%;
+  overflow: hidden;
+  border-radius: 4cqw;
+  background: var(--color-surface);
+  box-shadow: 0 3px 10px rgba(45, 33, 66, 0.3);
+  transform: rotate(-3deg);
+  transition: transform 1.25s var(--ease-lux) 0.15s;
+}
+
+.envelope.is-waiting .envelope-letter { transform: translateY(56%); }
+
+.envelope-letter-head { padding: 5cqw 0 3cqw; }
+.envelope-letter-head img { width: 66%; height: auto; margin: 0 auto; }
+
+.envelope-letter-products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4cqw;
+  padding: 0 5cqw;
+}
+
+.envelope-letter-photo {
+  display: block;
+  aspect-ratio: 1;
+  padding: 2cqw;
+  border-radius: 4cqw;
+  background: var(--color-pink-soft);
+}
+
+.envelope-letter-photo img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+
+.envelope .envelope-front {
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  height: 50.9%;
+  overflow: hidden;
+  border-radius: 0 0 5cqw 5cqw;
+}
+
+.envelope-front .side { fill: #d3c6e6; }
+.envelope-front .bottom { fill: #ded3ed; filter: drop-shadow(0 -3px 5px rgba(69, 55, 92, 0.2)); }
+
+.envelope-seal,
+.mail-seal {
+  display: block;
+  border-radius: 50%;
+  background: var(--gold-champagne);
+}
+
+.envelope-seal path,
+.mail-seal path { fill: #8a6a26; }
+
+.mail-seal {
+  width: 58px;
+  height: 58px;
+  padding: 14px;
+  box-shadow: 0 6px 14px rgba(69, 55, 92, 0.34), inset 0 0 0 4px rgba(125, 95, 31, 0.16);
+}
+
+.envelope-seal {
+  top: 80%;
+  left: 50%;
+  z-index: 6;
+  width: 24cqw;
+  height: 24cqw;
+  margin: -12cqw 0 0 -12cqw;
+  padding: 5cqw;
+  box-shadow: 0 2px 6px rgba(69, 55, 92, 0.4), inset 0 0 0 1.5cqw rgba(125, 95, 31, 0.16);
+  opacity: 0;
+  transform: scale(1.7);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Iscrizione riuscita: la lettera rientra, l'ala si chiude, il sigillo la
+   ferma. La z-index dell'ala cambia a metà giro, quando è di taglio. */
+.envelope.is-sealed .envelope-letter { transform: translateY(64%); transition: transform 0.8s var(--ease-lux); }
+
+.envelope.is-sealed .envelope-flap {
+  z-index: 5;
+  transform: rotateX(0deg);
+  transition: transform 0.7s ease-in-out 0.55s, z-index 0s linear 0.9s;
+}
+
+.envelope.is-sealed .envelope-seal {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.2s ease 1.2s, transform 0.45s var(--ease-lux) 1.2s;
+}
+
+@media (min-width: 860px) {
+  .hero-newsletter { margin-top: 56px; }
+  .newsletter-card {
+    grid-template-columns: 136px minmax(0, 1fr) minmax(0, 440px);
+    gap: 28px;
+    padding: 16px 28px 16px 24px;
+    scroll-margin-top: 150px;
+  }
+  .newsletter-card .envelope { margin-top: -58px; }
+  .newsletter-card .newsletter-signup { grid-column: auto; }
+  .newsletter-title { font-size: 1.6rem; }
+  .newsletter-lead { font-size: 0.94rem; }
+}
+
+/* Pagina dei link nelle mail (newsletter.php): conferma, disiscrizione. */
+.mail-page {
+  max-width: 620px;
+  margin: 64px auto 72px;
+  padding: 0 24px 44px;
+  border-radius: 28px;
+  background: linear-gradient(155deg, #f1c1d1, #f9e2e8 78%);
+  box-shadow: 0 18px 40px rgba(111, 93, 145, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  text-align: center;
+}
+
+.mail-seal { position: relative; top: -29px; margin: 0 auto -6px; }
+.mail-seal.is-new { animation: mail-seal 0.6s var(--ease-lux) 0.25s both; }
+
+@keyframes mail-seal {
+  from { opacity: 0; transform: scale(1.8); }
+}
+
+.mail-page h1 { margin: 0 auto; max-width: 14em; font-size: clamp(1.6rem, 4.6vw, 2.2rem); text-wrap: balance; }
+.mail-page-text { max-width: 28em; margin: 14px auto 26px; }
+.mail-page .newsletter-signup { max-width: 480px; margin: 0 auto; }
+.mail-page-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.mail-page-link { display: inline-block; margin-top: 16px; padding: 6px; font-size: 0.88rem; text-decoration: underline; text-underline-offset: 3px; }
+
+.legal-page { max-width: 720px; padding-top: 52px; padding-bottom: 60px; }
+.legal-page h1 { font-size: clamp(1.8rem, 5vw, 2.4rem); }
+.legal-page h2 { margin: 34px 0 8px; font-size: 1.25rem; }
+.legal-page p,
+.legal-page ul { margin: 0 0 12px; }
+.legal-page li { margin-bottom: 4px; }
+.legal-page a { text-decoration: underline; text-underline-offset: 3px; }
+.legal-lead { font-size: 1.08rem; }
+
 /* ---------- Promo sconto quantità ---------- */
 
 .quantity-promo { padding: 20px 0 56px; position: relative; z-index: 1; }
@@ -1543,6 +1842,44 @@ button, input, select, textarea { font-family: inherit; }
 
 .site-footer .footer-logo { filter: drop-shadow(0 6px 16px rgba(20, 10, 34, 0.35)); }
 
+/* Newsletter in una riga sopra il footer. */
+.footer-newsletter {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 36px;
+  padding-bottom: 32px;
+}
+
+.footer-newsletter-title {
+  margin: 0;
+  color: var(--color-cream);
+  font-size: 1.5rem;
+  text-wrap: balance;
+}
+
+.newsletter-signup-dark .newsletter-field { border-color: transparent; background: rgba(251, 244, 234, 0.12); }
+
+.newsletter-signup-dark .newsletter-field:focus-within {
+  border-color: #e8d29d;
+  box-shadow: 0 0 0 3px rgba(232, 210, 157, 0.25);
+}
+
+.newsletter-signup-dark .newsletter-field input { color: var(--color-cream); }
+.newsletter-signup-dark .newsletter-field input::placeholder { color: var(--color-cream-soft); }
+.newsletter-signup-dark .newsletter-terms { color: var(--color-cream-soft); }
+.newsletter-signup-dark .newsletter-error { color: #ffd2de; }
+.newsletter-signup-dark .newsletter-done-title { color: var(--color-cream); }
+
+/* Nella tessera in home il campo è chiaro pieno: si deve notare subito. */
+.newsletter-card .newsletter-field { background: var(--color-surface); }
+.newsletter-card .newsletter-field input { color: var(--color-text); }
+.newsletter-card .newsletter-field input::placeholder { color: var(--color-text-soft); }
+.newsletter-card .newsletter-terms { margin-top: 8px; font-size: 0.74rem; }
+.newsletter-card .newsletter-done-title { font-size: 1.15rem; }
+.newsletter-card .newsletter-done { font-size: 0.86rem; }
+
+.newsletter-submit-light { background: var(--gold-champagne); color: var(--color-text); font-weight: 600; }
+
 .site-footer-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1620,8 +1957,11 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .footer-bottom p { margin: 0; }
+.footer-bottom a { margin-left: 6px; text-decoration: underline; text-underline-offset: 3px; }
 
 @media (min-width: 760px) {
+  .footer-newsletter { grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 48px; align-items: start; }
+  .footer-newsletter-title { padding-top: 13px; }
   .site-footer-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 48px; }
 }
 

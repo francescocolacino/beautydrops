@@ -1,0 +1,111 @@
+/* Pannello newsletter, caricato solo in admin/newsletter.php. */
+
+.news-panel {
+  min-width: 0;
+  padding: 24px;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.news-panel h2,
+.news-section h2 { margin: 0 0 14px; font-size: 1.3rem; }
+
+/* Passi per collegare Brevo: spariscono quando il collegamento c'è. */
+.news-setup,
+.news-notice { margin-bottom: 24px; font-size: 0.9rem; }
+
+.news-setup p { margin: 0 0 12px; }
+.news-setup ol { margin: 0; padding-left: 20px; }
+.news-setup li { margin-bottom: 8px; }
+.news-setup ul { margin: 8px 0 0; padding-left: 18px; }
+.news-setup a { text-decoration: underline; text-underline-offset: 3px; }
+.news-setup code { padding: 2px 6px; border-radius: 6px; background: var(--color-pink-soft); font-size: 0.82rem; overflow-wrap: anywhere; }
+.news-setup b { color: var(--color-red); font-weight: 600; }
+.news-setup i { color: var(--color-green); font-style: normal; font-weight: 600; }
+
+.news-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  background: #f7ecd2;
+}
+
+.news-notice p { flex: 1 1 260px; margin: 0; }
+
+/* A sinistra si scrive, a destra si vede la mail com'è sul telefono. */
+.news-compose { display: grid; gap: 24px; align-items: start; }
+
+.news-choices { margin: 0 0 18px; padding: 0; border: 0; }
+.news-choices legend { margin-bottom: 6px; padding: 0; font-size: 0.85rem; font-weight: 500; }
+.news-choices label { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 0.9rem; cursor: pointer; }
+.news-choices input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-lilac); }
+.news-choices small { margin-left: 4px; color: var(--color-text-soft); font-size: 0.82rem; }
+
+.news-test { margin: 6px 0 24px; padding-top: 18px; border-top: 1px solid rgba(59, 45, 76, 0.1); }
+.news-test label { display: block; margin-bottom: 6px; font-size: 0.85rem; font-weight: 500; }
+.news-test div { display: flex; gap: 8px; }
+.news-test .btn { flex-shrink: 0; }
+
+.news-test input,
+.news-section-head input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(59, 45, 76, 0.16);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9rem;
+}
+
+.news-editor button:disabled { opacity: 0.5; cursor: default; transform: none; box-shadow: none; }
+
+/* .btn è inline-flex: senza questa regola "hidden" non la nasconderebbe. */
+.news-editor [hidden] { display: none; }
+
+.news-preview iframe {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: 720px;
+  margin: 0 auto;
+  border: 8px solid var(--color-surface);
+  border-radius: 34px;
+  background: #f3e8f1;
+  box-shadow: var(--shadow-hover);
+  transition: opacity 0.2s ease;
+}
+
+.news-preview iframe.is-loading { opacity: 0.55; }
+
+.news-dialog {
+  width: min(420px, calc(100% - 32px));
+  padding: 28px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 30px 70px rgba(42, 30, 58, 0.35);
+}
+
+.news-dialog::backdrop { background: rgba(69, 55, 92, 0.5); }
+.news-dialog h2 { font-variant-numeric: lining-nums; }
+.news-dialog p { margin: 0 0 20px; }
+.news-dialog div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+.news-section { margin-top: 44px; scroll-margin-top: 20px; }
+.news-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.news-section-head h2 { margin: 0; }
+.news-section-head form { display: flex; gap: 8px; }
+.news-email { overflow-wrap: anywhere; }
+.news-ok { color: var(--color-green); font-weight: 500; }
+.news-failed { color: var(--color-red); font-weight: 500; }
+.news-section td small { display: block; max-width: 360px; color: var(--color-text-soft); font-size: 0.78rem; }
+.news-pages { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; font-size: 0.85rem; }
+
+@media (min-width: 900px) {
+  .news-compose { grid-template-columns: minmax(0, 1fr) 420px; gap: 40px; }
+}

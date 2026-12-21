@@ -1,5 +1,11 @@
   </main>
   <footer class="site-footer">
+    <?php if (empty($hideFooterNewsletter)): ?>
+    <div class="container footer-newsletter">
+      <h2 class="footer-newsletter-title">Offerte e nuovi&nbsp;arrivi, nella&nbsp;tua&nbsp;mail</h2>
+      <?php $newsletterSource = 'footer'; $newsletterDark = true; require __DIR__ . '/newsletter-form.php'; ?>
+    </div>
+    <?php endif; ?>
     <div class="container site-footer-grid">
       <div class="footer-brand">
         <img
@@ -31,7 +37,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; <?= date('Y') ?> BeautyDrops. Tutti i diritti riservati.</p>
+      <p>&copy; <?= date('Y') ?> BeautyDrops. Tutti i diritti riservati. <a href="<?= url('privacy.php') ?>">Privacy</a></p>
       <p>Sconto automatico sulla stessa referenza: 2 pezzi −5%, 3-4 pezzi −10%, 5 o più −15%.</p>
     </div>
   </footer>
@@ -45,5 +51,6 @@
   <script>window.BD_BASE_URL = <?= json_encode(url(''), JSON_UNESCAPED_SLASHES) ?>;</script>
   <script src="<?= url('assets/js/main.js') ?>"></script>
   <script src="<?= url('assets/js/cart.js') ?>"></script>
+  <script src="<?= url('assets/js/newsletter.js') ?>"></script>
 </body>
 </html>

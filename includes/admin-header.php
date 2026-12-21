@@ -15,6 +15,9 @@ $activeNav = $activeNav ?? '';
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23c8a862'/><text x='50' y='66' font-size='48' font-family='Georgia,serif' fill='%23fff' text-anchor='middle'>B</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= url('assets/css/style.css') ?>">
+<?php if ($activeNav === 'newsletter'): ?>
+<link rel="stylesheet" href="<?= url('assets/css/newsletter-admin.css') ?>">
+<?php endif; ?>
 </head>
 <body class="admin-body">
 <header class="admin-header">
@@ -33,6 +36,7 @@ $activeNav = $activeNav ?? '';
       <a href="<?= url('admin/dashboard.php') ?>" class="<?= $activeNav === 'dashboard' ? 'active' : '' ?>">Prodotti</a>
       <a href="<?= url('admin/offers.php') ?>" class="<?= $activeNav === 'offers' ? 'active' : '' ?>">Offerte</a>
       <a href="<?= url('admin/orders.php') ?>" class="<?= $activeNav === 'orders' ? 'active' : '' ?>">Ordini</a>
+      <a href="<?= url('admin/newsletter.php') ?>" class="<?= $activeNav === 'newsletter' ? 'active' : '' ?>">Newsletter</a>
       <a href="<?= url('index.php') ?>" target="_blank" rel="noopener">Vedi sito</a>
       <form method="post" action="<?= url('admin/logout.php') ?>" class="logout-form">
         <?= csrf_field() ?>

@@ -34,7 +34,15 @@ if [ ! -s "$WORK/pages.html" ]; then
 fi
 
 grep -o 'product\.php?id=[0-9]*' "$WORK/pages.html" | grep -o '[0-9]*$' | sort -un > "$WORK/ids.txt"
-xargs -P 8 -I{} curl -sf "$BASE_URL/product.php?id={}" < "$WORK/ids.txt" >> "$WORK/pages.html"
+# Un file per scheda: scrivendo tutte insieme nello stesso file i testi si
+# mescolano, i nomi delle foto si spezzano e una foto nuova può sfuggire.
+mkdir "$WORK/schede"
+xargs -P 8 -I{} curl -sf --retry 2 -o "$WORK/schede/{}.html" "$BASE_URL/product.php?id={}" < "$WORK/ids.txt"
+if [ "$(ls "$WORK/schede" | wc -l)" -ne "$(wc -l < "$WORK/ids.txt")" ]; then
+  echo "backup-live-uploads: alcune schede prodotto non si sono aperte, backup non verificato. Riprova." >&2
+  exit 1
+fi
+cat "$WORK/schede"/*.html >> "$WORK/pages.html"
 
 grep -o '/assets/images/products/[A-Za-z0-9._-]*' "$WORK/pages.html" \
   | sed 's#^/assets/images/products/##' | sort -u > "$WORK/live.txt"

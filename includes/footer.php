@@ -1,5 +1,6 @@
   </main>
   <footer class="site-footer">
+    <?= christmas('footer') ?>
     <?php if (empty($hideFooterNewsletter)): ?>
     <div class="container footer-newsletter">
       <h2 class="footer-newsletter-title">Offerte e nuovi&nbsp;arrivi, nella&nbsp;tua&nbsp;mail</h2>
@@ -16,6 +17,7 @@
           alt="Beauty Drops"
           loading="lazy"
         >
+        <?= christmas('scarf') ?>
         <p>Beauty, tech e accessori selezionati per te, organizzati per brand.</p>
       </div>
       <nav aria-label="Catalogo">

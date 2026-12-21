@@ -1,0 +1,166 @@
+/* Decorazioni di Natale (includes/christmas.php): il file si carica solo dall'8
+   dicembre al 6 gennaio e aggiunge soltanto, senza cambiare gli altri stili.
+   Niente di quello che c'è qui si può cliccare o copre i popup. */
+
+/* ---------- Neve ---------- */
+
+/* Passa sotto l'header (z-index 50): il menu resta sempre pulito. */
+.xmas-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+/* Il fiocco scende, il suo disegno ondeggia: due movimenti separati. */
+.xmas-snow i {
+  position: absolute;
+  top: -24px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  animation: xmas-fall var(--fall) linear var(--delay) infinite;
+}
+
+/* Bianco con un alone lilla: si vede sull'header scuro e sul rosa chiaro. */
+.xmas-snow i::before {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 5px rgba(111, 93, 145, 0.5);
+  animation: xmas-sway 4.6s ease-in-out var(--delay) infinite alternate;
+}
+
+.xmas-snow .is-crystal::before {
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M9.500 3.800 12 6.200l2.500-2.400M9.500 20.200l2.500-2.400 2.500 2.400M3.600 10.300l3.400-.9-.9-3.400M20.400 13.700l-3.400.9.9 3.400M20.400 10.300 17 9.400l.9-3.400M3.600 13.700l3.400.9-.9 3.400'/%3E%3C/svg%3E") center / contain no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 0 2px rgba(111, 93, 145, 0.75));
+}
+
+@keyframes xmas-fall {
+  to { transform: translateY(calc(100vh + 48px)); }
+}
+
+@keyframes xmas-sway {
+  from { transform: translateX(calc(var(--sway) * -1)) rotate(-25deg); }
+  to { transform: translateX(var(--sway)) rotate(25deg); }
+}
+
+/* ---------- Sciarpa sul logo ---------- */
+
+.xmas-scarf {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.xmas-scarf .wool { stroke: #b32c4f; }
+.xmas-scarf .band { fill: #b32c4f; }
+.xmas-scarf .wool-dark { stroke: #8d1f3d; }
+.xmas-scarf .stripe { stroke: #fdf1e4; }
+.xmas-scarf .rib { stroke: rgba(94, 14, 38, 0.24); stroke-dasharray: 3 8; }
+.xmas-scarf .knot { fill: #b32c4f; stroke: #8d1f3d; stroke-width: 7; }
+.xmas-scarf .shade { stroke: rgba(69, 30, 58, 0.2); }
+.xmas-scarf .fringe { stroke: #fdf1e4; stroke-width: 8; stroke-linecap: round; }
+
+/* Le code si muovono appena, come con un filo di vento. */
+.xmas-scarf-tail {
+  transform-origin: 404px 268px;
+  animation: xmas-tail 3.8s ease-in-out infinite alternate;
+}
+
+.xmas-scarf-tail.is-back { animation-duration: 3.1s; }
+
+@keyframes xmas-tail {
+  from { transform: rotate(3deg); }
+  to { transform: rotate(-4deg); }
+}
+
+.footer-brand { position: relative; }
+.footer-brand .xmas-scarf { width: 150px; }
+
+/* ---------- Lucine sotto l'header ---------- */
+
+/* Le lampadine sono goccioline, come quella del logo. Un gruppo si accende
+   mentre l'altro si abbassa. */
+.xmas-lights,
+.xmas-lights::before,
+.xmas-lights::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 26px;
+  background-repeat: repeat-x;
+  background-position: 50% 0;
+  background-size: 144px 26px;
+  pointer-events: none;
+}
+
+.xmas-lights { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 26' fill='none' stroke='%23577a62' stroke-width='1.300'%3E%3Cpath d='M0 1q36 17 72 0 36 17 72 0'/%3E%3C/svg%3E"); }
+
+.xmas-lights::before,
+.xmas-lights::after {
+  content: '';
+  top: 0;
+  filter: drop-shadow(0 0 4px rgba(236, 190, 96, 0.85));
+  animation: xmas-twinkle 2.4s ease-in-out infinite alternate;
+}
+
+.xmas-lights::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 26'%3E%3Cpath fill='%23edc66b' d='M14 5.500c2.600 3.400 4.200 5.500 4.200 8a4.200 4.200 0 0 1-8.400 0c0-2.500 1.600-4.600 4.200-8Z'/%3E%3Cpath fill='%23edc66b' d='M58 5.500c2.600 3.400 4.200 5.500 4.200 8a4.200 4.200 0 0 1-8.400 0c0-2.500 1.600-4.600 4.200-8Z'/%3E%3Cpath fill='%23f3a9c0' d='M108 8.500c2.600 3.400 4.200 5.500 4.200 8a4.200 4.200 0 0 1-8.400 0c0-2.500 1.600-4.600 4.200-8Z'/%3E%3C/svg%3E"); }
+
+.xmas-lights::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 26'%3E%3Cpath fill='%23d3405f' d='M36 8.500c2.600 3.400 4.200 5.500 4.200 8a4.200 4.200 0 0 1-8.400 0c0-2.500 1.600-4.600 4.200-8Z'/%3E%3Cpath fill='%23fff3d6' d='M86 5.500c2.600 3.400 4.200 5.500 4.200 8a4.200 4.200 0 0 1-8.400 0c0-2.500 1.600-4.600 4.200-8Z'/%3E%3Cpath fill='%23fff3d6' d='M130 5.500c2.600 3.400 4.200 5.500 4.200 8a4.200 4.200 0 0 1-8.400 0c0-2.500 1.600-4.600 4.200-8Z'/%3E%3C/svg%3E");
+  animation-delay: -2.4s;
+}
+
+@keyframes xmas-twinkle {
+  from { opacity: 0.45; }
+}
+
+/* ---------- Neve e abeti sul footer ---------- */
+
+.site-footer { position: relative; }
+
+.xmas-footer {
+  position: absolute;
+  top: -12px;
+  right: 24px;
+  left: 24px;
+  pointer-events: none;
+}
+
+.xmas-drift { width: 100%; height: 26px; fill: #fffafc; filter: drop-shadow(0 2px 3px rgba(30, 18, 48, 0.25)); }
+
+.xmas-trees {
+  position: absolute;
+  right: 7%;
+  bottom: 9px;
+  width: 104px;
+}
+
+.xmas-trees .tree { fill: #6f917c; }
+.xmas-trees .is-front { fill: #55795f; }
+.xmas-trees .snow { fill: #fffafc; }
+.xmas-trees .star { fill: #d8b05c; }
+
+/* Sul telefono meno fiocchi: resta leggero e si legge bene. */
+@media (max-width: 720px) {
+  .xmas-snow i:nth-child(even),
+  .xmas-snow i:nth-child(8n + 5) { display: none; }
+  .xmas-trees { width: 82px; }
+}
+
+/* Chi ha chiesto meno animazioni vede le decorazioni ferme, senza neve. */
+@media (prefers-reduced-motion: reduce) {
+  .xmas-snow { display: none; }
+}

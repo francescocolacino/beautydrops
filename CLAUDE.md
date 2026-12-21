@@ -128,6 +128,12 @@ Configurazione, funzionamento e test: sezione "Newsletter" del `README.md`.
 
 ---
 
+## 🎄 Natale
+
+Neve, sciarpa sul logo, lucine sotto l'header, neve e abeti sul footer: si accendono da soli dall'8 dicembre al 6 gennaio (date in cima a `includes/christmas.php`, stili in `assets/css/christmas.css`). Si aggiungono sopra la grafica di sempre, senza modificarla; admin, mail e PDF restano senza decorazioni.
+
+---
+
 ## 🗃 Modello dati (schema MySQL)
 
 ```sql

@@ -84,6 +84,7 @@ require __DIR__ . '/includes/header.php';
           alt="Beauty Drops"
           fetchpriority="high"
         >
+        <?= christmas('scarf') ?>
       </span>
       <h1 class="visually-hidden">BeautyDrops · Catalogo beauty</h1>
       <p class="tagline">Beauty, tech e accessori selezionati per te, organizzati per brand.</p>

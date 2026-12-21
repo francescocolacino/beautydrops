@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/christmas.php';
 
 $pageTitle = $pageTitle ?? SITE_NAME;
 $activeSlug = $activeSlug ?? null;
@@ -19,6 +20,7 @@ $bodyClass = $bodyClass ?? '';
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css">
 <link rel="stylesheet" href="<?= url('assets/css/style.css') ?>">
+<?= christmas('styles') ?>
 <?php if (!empty($renderBlockingId)): ?>
 <link rel="expect" href="#<?= h($renderBlockingId) ?>" blocking="render">
 <?php endif; ?>
@@ -26,6 +28,7 @@ $bodyClass = $bodyClass ?? '';
 </head>
 <body<?= $bodyClass !== '' ? ' class="' . h($bodyClass) . '"' : '' ?>>
 <a class="skip-link" href="#main">Vai al contenuto</a>
+<?= christmas('snow') ?>
 <header class="site-header" id="siteHeader">
   <div class="container site-header-inner">
     <a href="<?= url('index.php') ?>" class="brand logo-shine" aria-label="BeautyDrops, vai alla home">
@@ -36,6 +39,7 @@ $bodyClass = $bodyClass ?? '';
         height="809"
         alt="Beauty Drops"
       >
+      <?= christmas('scarf') ?>
     </a>
     <nav class="main-nav" id="mainNav" aria-label="Categorie">
       <?php foreach (CATEGORIES as $navSlug => $navLabel): ?>
@@ -49,6 +53,7 @@ $bodyClass = $bodyClass ?? '';
     </button>
     <a href="<?= url('admin/login.php') ?>" class="admin-access-btn">Accesso Admin</a>
   </div>
+  <?= christmas('lights') ?>
 </header>
 
 <div class="cart-popup-overlay" id="cartPopupOverlay" hidden>

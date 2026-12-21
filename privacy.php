@@ -28,6 +28,9 @@ require __DIR__ . '/includes/header.php';
   <h2>Per quanto tempo</h2>
   <p>Finché l'iscrizione resta attiva. Se ti disiscrivi togliamo il tuo indirizzo dal nostro elenco; Brevo può tenerlo tra quelli a cui non scrivere più.</p>
 
+  <h2>Statistiche del sito</h2>
+  <p>Per capire cosa piace contiamo quante volte viene aperta ogni scheda prodotto e quali parole cercate nel catalogo non trovano nulla. Salviamo solo il totale di ogni giorno: non chi sei, non il tuo indirizzo di rete, non gli altri prodotti che hai guardato.</p>
+
   <h2>I tuoi diritti</h2>
   <p>Puoi chiederci di vedere, correggere, trasferire o cancellare i tuoi dati, e puoi ritirare il consenso in ogni momento: scrivi a <?= $contactLink ?>. Se pensi che i tuoi dati non siano trattati correttamente puoi rivolgerti al <a href="https://www.garanteprivacy.it" rel="noopener">Garante per la protezione dei dati personali</a>.</p>
 </article>

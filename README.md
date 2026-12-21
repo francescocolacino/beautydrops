@@ -160,6 +160,16 @@ esistenti, quindi prezzi e modifiche fatte dall'admin non vengono toccati
 dai deploy successivi. `price: null` mostra "Prezzo su richiesta" finché
 l'admin non imposta un prezzo.
 
+## Cambiare i prezzi di un brand intero
+
+Un file in `data/price-changes/*.json`, per esempio
+`{"brand": "Rhode", "increase": 1.00}`, aggiunge quella cifra al prezzo di
+vendita di tutti i prodotti del brand (anche ai prezzi per variante) al primo
+avvio dopo il deploy. Lo applica `scripts/seed-price-changes.php`, **una sola
+volta** per file, partendo dai prezzi presenti nel database. Restano com'erano
+i prodotti con prezzo su richiesta, i prezzi d'acquisto e i prezzi delle
+offerte.
+
 ## Prezzi d'acquisto (solo admin)
 
 La colonna `purchase_price` contiene il prezzo del fornitore alla MOQ più
@@ -231,6 +241,54 @@ fondo ad `assets/css/style.css`.
 Protezioni: token CSRF obbligatorio, massimo 120 domande l'ora per sessione,
 domande lunghe al massimo 300 caratteri.
 
+## Trova il tuo prodotto
+
+`trova.php` fa da una a quattro domande (zona, che cosa, effetto, budget) e
+propone i prodotti adatti. Come la chat funziona senza servizi esterni: le
+regole stanno in `includes/finder.php`. Ogni risposta è un link, quindi va
+anche senza JavaScript e il risultato si può condividere.
+
+Zona, genere ed effetto si ricavano da tipo, nome e prima frase della
+descrizione: un prodotto beauty aggiunto dal pannello entra da solo. Se non
+compare o finisce nel posto sbagliato, di solito basta correggere il tipo di
+prodotto nel form; i nomi che ingannano le regole sono elencati in
+`FINDER_KNOWN`. Le domande mostrano solo risposte che portano ad almeno un
+prodotto, e chi non ha un prezzo compare solo senza limite di spesa.
+
+## Scadenza delle offerte
+
+Nel form dell'offerta "Ultimo giorno dell'offerta" è facoltativo. Con una data
+la homepage mostra quanto manca ("Ancora 3 giorni, fino al 24 dicembre") e a
+mezzanotte, ora italiana, l'offerta sparisce da sola da sito, chat e
+newsletter. Nel pannello resta segnata come "Scaduta": cambiando o togliendo
+la data torna visibile.
+
+Ogni lettura pubblica delle offerte deve usare la condizione `OFFER_ON_SQL`
+di `includes/functions.php`, altrimenti le offerte scadute restano in vista.
+
+## Anteprima dei link
+
+Un link condiviso su WhatsApp, Instagram e simili mostra foto, nome e prezzo
+del prodotto; le altre pagine mostrano il logo. I dati li scrive
+`share_tags()` in `includes/functions.php`, le immagini 1200x630 le prepara
+`email-image.php?share=1`. Serve l'indirizzo pubblico del sito: `SITE_URL`
+oppure, su Railway, `RAILWAY_PUBLIC_DOMAIN` che c'è già. WhatsApp tiene in
+memoria le anteprime: un link già condiviso può mostrare per un po' quella
+vecchia.
+
+## Statistiche
+
+**Admin → Statistiche** mostra i prodotti più guardati e le ricerche rimaste
+senza risultati negli ultimi 7, 30, 90 o 365 giorni. Si contano solo i numeri:
+nel database c'è un totale per giorno (`product_views`, `missed_searches`),
+mai chi ha guardato, il suo indirizzo o l'ora. Il titolare collegato e i
+programmi automatici non si contano; le ricerche che sembrano una mail o un
+numero di telefono si scartano. I totali più vecchi di 400 giorni si
+cancellano da soli.
+
+File: `includes/stats.php`, `conta.php` (riceve i conteggi da
+`assets/js/main.js`), `admin/stats.php`.
+
 ## Newsletter
 
 Chi visita il sito lascia la mail in homepage, sotto le categorie, o nel
@@ -260,7 +318,7 @@ con un limite di invii al giorno.
 | `BREVO_API_KEY` | sì | Chiave API di Brevo |
 | `NEWSLETTER_SENDER_EMAIL` | sì | Mittente confermato su Brevo |
 | `NEWSLETTER_SENDER_NAME` | no | Nome del mittente, predefinito `BeautyDrops` |
-| `SITE_URL` | no | Indirizzo pubblico del sito per i link nelle mail; su Railway si usa da solo `RAILWAY_PUBLIC_DOMAIN` |
+| `SITE_URL` | no | Indirizzo pubblico del sito per i link nelle mail e le anteprime dei link; su Railway si usa da solo `RAILWAY_PUBLIC_DOMAIN` |
 | `BREVO_LIST_ID` | no | Lista Brevo da usare; senza, il sito ne crea una. Deve contenere solo gli iscritti di questo sito |
 
 Finché Brevo non è collegato le iscrizioni si raccolgono lo stesso: vengono
@@ -283,7 +341,7 @@ contatto indicato lì deve essere una casella che qualcuno legge.
 File: `includes/newsletter.php` (motore e testo delle mail),
 `includes/newsletter-form.php` (modulo), `newsletter-subscribe.php`
 (iscrizione), `newsletter.php` (pagina per chi non ha JavaScript),
-`email-image.php` (foto per le mail), `admin/newsletter.php` (pannello).
+`email-image.php` (foto per le mail e le anteprime dei link), `admin/newsletter.php` (pannello).
 
 ### Test
 
@@ -294,8 +352,12 @@ partono mail vere e il database del sito non viene toccato. Da PowerShell:
 docker run --detach --rm --name beautydrops-newsletter-test-db --publish 127.0.0.1:55439:5432 --env POSTGRES_DB=newsletter_test --env POSTGRES_USER=newsletter_test --env POSTGRES_PASSWORD=local-test-only postgres:16-alpine
 $env:TEST_DATABASE_URL='postgresql://newsletter_test:local-test-only@127.0.0.1:55439/newsletter_test?sslmode=disable'
 php scripts/tests/newsletter-integration.php
+php scripts/tests/catalog-integration.php
 docker stop beautydrops-newsletter-test-db
 ```
+
+Il secondo controlla scadenza delle offerte, "Trova il tuo prodotto",
+anteprime dei link e statistiche.
 
 ## Sicurezza
 

@@ -38,6 +38,12 @@ $appendComingSoon = $appendComingSoonSections[$slug] ?? null;
 
 $pageTitle = category_label($slug) . ' · ' . SITE_NAME;
 $activeSlug = $slug;
+$share = [
+    'description' => $isComingSoon
+        ? $comingSoon['description']
+        : count($products) . ' prodotti divisi per brand: ' . implode(', ', array_slice(array_keys($byBrand), 0, 5)) . (count($byBrand) > 5 ? ' e altri.' : '.'),
+    'path' => 'category.php?slug=' . $slug,
+];
 require __DIR__ . '/includes/header.php';
 ?>
 
@@ -51,6 +57,9 @@ require __DIR__ . '/includes/header.php';
         <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3" stroke-linecap="round"/></svg>
         <input type="search" id="productSearch" placeholder="Cerca brand, prodotto o colore..." autocomplete="off" enterkeyhint="search" aria-label="Cerca nel catalogo">
       </div>
+      <?php if ($slug === 'cosmetici'): ?>
+        <p class="finder-link">Non sai cosa scegliere? <a href="<?= url('trova.php') ?>">Trova il tuo prodotto</a></p>
+      <?php endif; ?>
       <?php if (!empty($byBrand)): ?>
         <nav class="brand-index" aria-label="Vai al brand">
           <?php foreach (array_keys($byBrand) as $brand): ?>

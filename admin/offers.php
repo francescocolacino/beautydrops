@@ -44,6 +44,7 @@ require __DIR__ . '/../includes/admin-header.php';
         <th>Nome</th>
         <th>Prodotti inclusi</th>
         <th>Prezzo offerta</th>
+        <th>Scadenza</th>
         <th>Stato</th>
         <th></th>
       </tr>
@@ -54,7 +55,20 @@ require __DIR__ . '/../includes/admin-header.php';
           <td><?= h($offer['name']) ?></td>
           <td><?= h(implode(', ', array_map(fn($p) => $p['name'], $offer['products']))) ?></td>
           <td><?= format_price((float)$offer['offer_price']) ?></td>
+          <?php $lastDay = offer_last_day($offer['ends_at']); ?>
           <td>
+            <?php if ($lastDay === null): ?>
+              <span class="muted">Nessuna</span>
+            <?php else: ?>
+              <?= h(italian_date($lastDay)) ?> <?= $lastDay->format('Y') ?>
+            <?php endif; ?>
+          </td>
+          <td>
+            <?php if (offer_is_expired($offer)): ?>
+              <?php /* Scaduta: sul sito non c'è più, anche se era rimasta attiva. */ ?>
+              <span class="status-toggle is-expired">Scaduta</span>
+              <a class="offer-renew" href="<?= url('admin/offer-form.php?id=' . (int)$offer['id']) ?>">Cambia la data</a>
+            <?php else: ?>
             <form method="post" class="inline-form">
               <?= csrf_field() ?>
               <input type="hidden" name="action" value="toggle">
@@ -63,6 +77,7 @@ require __DIR__ . '/../includes/admin-header.php';
                 <?= $offer['active'] ? 'Attiva' : 'Disattivata' ?>
               </button>
             </form>
+            <?php endif; ?>
           </td>
           <td class="col-actions">
             <a href="<?= url('admin/offer-form.php?id=' . (int)$offer['id']) ?>" class="btn btn-small">Modifica</a>

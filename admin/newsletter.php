@@ -186,7 +186,7 @@ $configured = $missing === [];
 $listProblem = newsletter_list_problem($pdo);
 $total = (int) $pdo->query('SELECT COUNT(*) FROM newsletter_subscribers')->fetchColumn();
 
-$offers = $pdo->query('SELECT id, name, offer_price FROM offers WHERE active = TRUE ORDER BY created_at DESC')->fetchAll();
+$offers = $pdo->query('SELECT id, name, offer_price FROM offers WHERE ' . OFFER_ON_SQL . ' ORDER BY created_at DESC')->fetchAll();
 // Tutto il catalogo, con i nuovi arrivi in cima: si cerca e si spunta.
 $catalog = $pdo->query(
     'SELECT id, brand, name, variants, price, image_path, is_new_arrival FROM products

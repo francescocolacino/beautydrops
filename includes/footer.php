@@ -26,6 +26,7 @@
           <?php foreach (CATEGORIES as $footerSlug => $footerLabel): ?>
             <li><a href="<?= url('category.php?slug=' . $footerSlug) ?>"><?= h($footerLabel) ?></a></li>
           <?php endforeach; ?>
+          <li><a href="<?= url('trova.php') ?>">Trova il tuo prodotto</a></li>
           <li><a href="<?= url('cart.php') ?>">Il tuo carrello</a></li>
         </ul>
       </nav>

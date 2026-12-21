@@ -21,10 +21,12 @@ if ($id) {
 }
 
 $errors = [];
+$savedLastDay = offer_last_day($offer['ends_at'] ?? null)?->format('Y-m-d') ?? '';
 $formData = [
     'name' => $offer['name'] ?? '',
     'offer_price' => $offer['offer_price'] ?? '',
     'active' => $offer ? (bool)$offer['active'] : true,
+    'last_day' => $savedLastDay,
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -34,6 +36,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $priceInput = trim($_POST['offer_price'] ?? '');
     $formData['offer_price'] = $priceInput === '' ? null : (float)str_replace(',', '.', $priceInput);
     $formData['active'] = isset($_POST['active']);
+    $formData['last_day'] = trim((string)($_POST['last_day'] ?? ''));
+    $endsAt = null;
     $selectedProductIds = array_map('intval', $_POST['product_ids'] ?? []);
 
     if ($formData['name'] === '') {
@@ -41,6 +45,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if ($formData['offer_price'] === null || $formData['offer_price'] <= 0) {
         $errors[] = 'Inserisci un prezzo offerta valido.';
+    }
+    if ($formData['last_day'] !== '') {
+        $endsAt = offer_end_from_day($formData['last_day']);
+        if ($endsAt === null) {
+            $errors[] = 'La data di scadenza non è valida.';
+        } elseif ($endsAt <= shop_now() && $formData['last_day'] !== $savedLastDay) {
+            // Una data già passata resta accettata solo se era quella salvata:
+            // così si può correggere il nome di un'offerta scaduta.
+            $errors[] = 'La data di scadenza è già passata: scegline una da oggi in poi, oppure lascia il campo vuoto.';
+        }
     }
     if (empty($selectedProductIds)) {
         $errors[] = 'Seleziona almeno un prodotto per l\'offerta.';
@@ -50,20 +64,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->beginTransaction();
 
         if ($id) {
-            $stmt = $pdo->prepare('UPDATE offers SET name=:name, offer_price=:offer_price, active=:active WHERE id=:id');
+            $stmt = $pdo->prepare('UPDATE offers SET name=:name, offer_price=:offer_price, active=:active, ends_at=:ends_at WHERE id=:id');
             $stmt->execute([
                 'name' => $formData['name'],
                 'offer_price' => $formData['offer_price'],
                 'active' => $formData['active'] ? 1 : 0,
+                'ends_at' => $endsAt?->format(DATE_ATOM),
                 'id' => $id,
             ]);
             $pdo->prepare('DELETE FROM offer_products WHERE offer_id = :id')->execute(['id' => $id]);
         } else {
-            $stmt = $pdo->prepare('INSERT INTO offers (name, offer_price, active) VALUES (:name, :offer_price, :active) RETURNING id');
+            $stmt = $pdo->prepare('INSERT INTO offers (name, offer_price, active, ends_at) VALUES (:name, :offer_price, :active, :ends_at) RETURNING id');
             $stmt->execute([
                 'name' => $formData['name'],
                 'offer_price' => $formData['offer_price'],
                 'active' => $formData['active'] ? 1 : 0,
+                'ends_at' => $endsAt?->format(DATE_ATOM),
             ]);
             $id = (int)$stmt->fetchColumn();
         }
@@ -107,6 +123,12 @@ require __DIR__ . '/../includes/admin-header.php';
   <div class="form-row">
     <label for="offer_price">Prezzo unico offerta</label>
     <input type="text" id="offer_price" name="offer_price" required value="<?= $formData['offer_price'] !== '' && $formData['offer_price'] !== null ? h(number_format((float)$formData['offer_price'], 2, ',', '')) : '' ?>" placeholder="Es. 39,90">
+  </div>
+
+  <div class="form-row">
+    <label for="last_day">Ultimo giorno dell'offerta (facoltativo)</label>
+    <input type="date" id="last_day" name="last_day" value="<?= h($formData['last_day']) ?>" aria-describedby="lastDayHint">
+    <p class="field-hint" id="lastDayHint">Sul sito compare quanto manca e a mezzanotte di quel giorno l'offerta si spegne da sola. Senza data resta finché non la spegni tu.</p>
   </div>
 
   <div class="form-row">

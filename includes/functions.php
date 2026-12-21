@@ -496,6 +496,43 @@ function display_product_name(string $name, array $variants): string
 }
 
 /**
+ * Brand e nome insieme, senza ripetere il brand quando il nome lo contiene
+ * già ("Rhode Blush", "e.l.f. primer").
+ */
+function product_title(array $product, string $displayName): string
+{
+    $plain = fn(string $text) => (string)preg_replace('/[^a-z0-9]+/', '', mb_strtolower($text));
+    $brand = $plain((string)$product['brand']);
+    return $brand !== '' && str_starts_with($plain($displayName), $brand)
+        ? $displayName
+        : $product['brand'] . ' ' . $displayName;
+}
+
+/** Primo paragrafo di una descrizione, accorciato a una parola intera. */
+function first_paragraph(?string $text, int $maxChars): string
+{
+    $paragraph = preg_split('/\R\s*\R/', trim((string)$text))[0];
+    $paragraph = trim((string)preg_replace('/\s+/', ' ', $paragraph));
+    if (mb_strlen($paragraph) <= $maxChars) {
+        return $paragraph;
+    }
+    return preg_replace('/\s+\S*$/u', '', mb_substr($paragraph, 0, $maxChars)) . '…';
+}
+
+/**
+ * Testo su cui lavora la ricerca nella pagina categoria: brand, nome, tipo di
+ * prodotto e tutte le varianti, anche quelle raggruppate.
+ */
+function product_search_text(array $product): string
+{
+    $variants = decode_variants($product['variants'] ?? null);
+    return implode(' ', array_merge(
+        [$product['brand'], display_product_name($product['name'], $variants), product_type_label($product['product_type'] ?? null)],
+        is_variant_groups($variants) ? array_merge(...array_values($variants)) : $variants
+    ));
+}
+
+/**
  * Varianti da proporre come scelta al cliente: vuoto se il prodotto ne ha
  * 0 (nessuna scelta necessaria) o 1 sola (già assorbita nel titolo). I
  * prodotti a varianti raggruppate (colore + modello) usano invece
@@ -582,13 +619,83 @@ function encode_variants_from_input(string $commaSeparated, string $group2Label 
     return json_encode($group1, JSON_UNESCAPED_UNICODE);
 }
 
+/**
+ * Un'offerta si vede sul sito se è attiva e non è scaduta. Da usare in ogni
+ * lettura pubblica delle offerte: è così che l'offerta si spegne da sola.
+ */
+const OFFER_ON_SQL = '(active = TRUE AND (ends_at IS NULL OR ends_at > NOW()))';
+
+/** Le scadenze si scelgono e si leggono con l'ora italiana, non con quella del server. */
+const SHOP_TIMEZONE = 'Europe/Rome';
+
+function shop_now(): DateTimeImmutable
+{
+    return new DateTimeImmutable('now', new DateTimeZone(SHOP_TIMEZONE));
+}
+
+/**
+ * Ultimo giorno valido ("2026-12-24") => momento in cui l'offerta finisce,
+ * cioè la mezzanotte che chiude quel giorno. Null se la data non esiste.
+ */
+function offer_end_from_day(string $day): ?DateTimeImmutable
+{
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $day, new DateTimeZone(SHOP_TIMEZONE));
+    return $date && $date->format('Y-m-d') === $day ? $date->modify('+1 day') : null;
+}
+
+/** Ultimo giorno valido di un'offerta, dalla colonna ends_at. */
+function offer_last_day(?string $endsAt): ?DateTimeImmutable
+{
+    if ($endsAt === null || $endsAt === '') {
+        return null;
+    }
+    return (new DateTimeImmutable($endsAt))
+        ->setTimezone(new DateTimeZone(SHOP_TIMEZONE))
+        ->modify('-1 second')
+        ->setTime(0, 0);
+}
+
+function offer_is_expired(array $offer): bool
+{
+    return !empty($offer['ends_at']) && new DateTimeImmutable($offer['ends_at']) <= shop_now();
+}
+
+/** "24 dicembre" */
+function italian_date(DateTimeImmutable $date): string
+{
+    $months = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+    return $date->format('j') . ' ' . $months[(int) $date->format('n') - 1];
+}
+
+/**
+ * Quanto manca alla fine di un'offerta, a giorni interi: "Ancora 3 giorni,
+ * fino al 24 dicembre". Null se l'offerta non ha scadenza o è finita.
+ */
+function offer_time_left(?string $endsAt, ?DateTimeImmutable $now = null): ?string
+{
+    $lastDay = offer_last_day($endsAt);
+    if ($lastDay === null) {
+        return null;
+    }
+    $today = ($now ?? shop_now())->setTimezone(new DateTimeZone(SHOP_TIMEZONE))->setTime(0, 0);
+    if ($lastDay < $today) {
+        return null;
+    }
+    $days = (int) $today->diff($lastDay)->days;
+    return match ($days) {
+        0 => 'Ultimo giorno: finisce a mezzanotte',
+        1 => 'Finisce domani, ' . italian_date($lastDay),
+        default => 'Ancora ' . $days . ' giorni, fino al ' . italian_date($lastDay),
+    };
+}
+
 function get_active_offer_product_ids(PDO $pdo): array
 {
     $rows = $pdo->query(
         'SELECT DISTINCT op.product_id
          FROM offer_products op
          INNER JOIN offers o ON o.id = op.offer_id
-         WHERE o.active = TRUE'
+         WHERE ' . OFFER_ON_SQL
     )->fetchAll(PDO::FETCH_COLUMN);
 
     return array_map('intval', $rows);
@@ -769,6 +876,81 @@ function order_pdf_url(array $order): ?string
         return null;
     }
     return url('order-pdf.php?order=' . (int) $order['id'] . '&token=' . rawurlencode((string) $order['access_token']));
+}
+
+/**
+ * Indirizzo pubblico del sito per i link che escono da qui (mail, anteprime
+ * su WhatsApp): SITE_URL o il dominio pubblico di Railway, mai l'Host inviato
+ * dal visitatore. Null se non è configurato o non è un indirizzo valido.
+ */
+function site_base_url(): ?string
+{
+    $base = rtrim(trim((string) getenv('SITE_URL')), '/');
+    $railwayDomain = trim((string) getenv('RAILWAY_PUBLIC_DOMAIN'));
+    if ($base === '' && $railwayDomain !== '') {
+        $base = 'https://' . $railwayDomain;
+    }
+    $parts = parse_url($base);
+    if (!is_array($parts) || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])
+        || isset($parts['query']) || isset($parts['fragment'])) {
+        return null;
+    }
+    $local = in_array(strtolower($parts['host']), ['localhost', '127.0.0.1', '[::1]'], true);
+    if (($parts['scheme'] ?? '') !== 'https' && !(($parts['scheme'] ?? '') === 'http' && $local)) {
+        return null;
+    }
+    return $base;
+}
+
+/** Codice che cambia insieme alla foto: chi ne tiene una copia (Gmail, WhatsApp) la rinnova. */
+function image_version(string $imagePath): string
+{
+    return substr(md5($imagePath), 0, 8);
+}
+
+/**
+ * Anteprima del link quando viene condiviso (WhatsApp, Instagram…): titolo,
+ * descrizione e immagine 1200x630 da email-image.php. $share può contenere:
+ * - title, description: testi al posto di quelli generali;
+ * - product: riga di products di cui mostrare la foto (altrimenti il logo);
+ * - path: indirizzo pubblico della pagina. Si omette dove l'indirizzo è
+ *   riservato (conferma dell'ordine) o la pagina è personale.
+ */
+function share_tags(string $pageTitle, array $share = []): string
+{
+    $title = $share['title'] ?? $pageTitle;
+    $description = $share['description'] ?? 'Beauty, tech e accessori selezionati per te, organizzati per brand.';
+    $tags = [
+        ['name', 'description', $description],
+        ['property', 'og:site_name', SITE_NAME],
+        ['property', 'og:locale', 'it_IT'],
+        ['property', 'og:type', 'website'],
+        ['property', 'og:title', $title],
+        ['property', 'og:description', $description],
+        ['name', 'twitter:card', 'summary_large_image'],
+    ];
+    $base = site_base_url();
+    if ($base !== null) {
+        if (isset($share['path'])) {
+            $tags[] = ['property', 'og:url', $base . '/' . ltrim($share['path'], '/')];
+        }
+        $imagePath = trim((string) ($share['product']['image_path'] ?? ''));
+        $image = $imagePath !== ''
+            ? 'email-image.php?share=1&id=' . (int) $share['product']['id'] . '&v=' . image_version($imagePath)
+            : 'email-image.php?share=1';
+        array_push(
+            $tags,
+            ['property', 'og:image', $base . '/' . $image],
+            ['property', 'og:image:type', 'image/jpeg'],
+            ['property', 'og:image:width', '1200'],
+            ['property', 'og:image:height', '630'],
+            ['property', 'og:image:alt', $title]
+        );
+    }
+    return implode("\n", array_map(
+        fn(array $tag) => '<meta ' . $tag[0] . '="' . $tag[1] . '" content="' . h($tag[2]) . '">',
+        $tags
+    )) . "\n";
 }
 
 function url(string $path = ''): string

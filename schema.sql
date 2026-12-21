@@ -60,6 +60,10 @@ CREATE TABLE IF NOT EXISTS offers (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Scadenza facoltativa: da quel momento l'offerta sparisce da sola da sito,
+-- chat e mail (OFFER_ON_SQL in includes/functions.php), senza spegnerla a mano.
+ALTER TABLE offers ADD COLUMN IF NOT EXISTS ends_at TIMESTAMPTZ NULL;
+
 CREATE TABLE IF NOT EXISTS offer_products (
   offer_id INTEGER NOT NULL,
   product_id INTEGER NOT NULL,
@@ -178,6 +182,24 @@ CREATE TABLE IF NOT EXISTS site_settings (
   value TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Statistiche del pannello (includes/stats.php): solo totali per giorno, senza
+-- nulla che riconduca a chi ha guardato o cercato.
+CREATE TABLE IF NOT EXISTS product_views (
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  day DATE NOT NULL,
+  views INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (product_id, day)
+);
+CREATE INDEX IF NOT EXISTS idx_product_views_day ON product_views (day);
+
+CREATE TABLE IF NOT EXISTS missed_searches (
+  term VARCHAR(40) NOT NULL,
+  day DATE NOT NULL,
+  times INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (term, day)
+);
+CREATE INDEX IF NOT EXISTS idx_missed_searches_day ON missed_searches (day);
 
 -- Nessun admin di default: creare/aggiornare l'account amministratore con
 -- `php scripts/create-admin.php` impostando le variabili d'ambiente

@@ -36,6 +36,14 @@ $related = $stmt->fetchAll();
 
 $pageTitle = $displayName . ' · ' . $product['brand'] . ' · ' . SITE_NAME;
 $activeSlug = $product['category'];
+// Anteprima del link: il prezzo sta nel titolo perché Instagram e alcune app
+// mostrano solo quello.
+$share = [
+    'title' => product_title($product, $displayName) . ($basePrice !== null ? ' · ' . format_price($basePrice) : ''),
+    'description' => first_paragraph($product['description'] ?? null, 160) ?: category_label($product['category']),
+    'product' => $product,
+    'path' => 'product.php?id=' . (int)$product['id'],
+];
 // La foto principale deve esistere già al primo disegno della pagina, perché
 // la transizione dalla card possa "allargarsi" su di lei.
 $renderBlockingId = !empty($productImages) ? 'productGalleryMain' : null;

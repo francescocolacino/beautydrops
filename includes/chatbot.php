@@ -1313,7 +1313,7 @@ function chatbot_reply_info(array $topics): string
 
 function chatbot_offer_rows(PDO $pdo): array
 {
-    return $pdo->query('SELECT id, name, offer_price FROM offers WHERE active = TRUE ORDER BY id ASC')->fetchAll();
+    return $pdo->query('SELECT id, name, offer_price, ends_at FROM offers WHERE ' . OFFER_ON_SQL . ' ORDER BY id ASC')->fetchAll();
 }
 
 function chatbot_reply_offers(PDO $pdo, array $catalog): array
@@ -1326,6 +1326,10 @@ function chatbot_reply_offers(PDO $pdo, array $catalog): array
         $price = format_price((float) $offer['offer_price']);
         if ($savings['sum'] !== null && $savings['sum'] > (float) $offer['offer_price']) {
             $price .= ' invece di ' . format_price($savings['sum']) . ' (-' . $savings['discount_percent'] . '%)';
+        }
+        $lastDay = offer_last_day($offer['ends_at']);
+        if ($lastDay !== null) {
+            $price .= ', fino al ' . italian_date($lastDay);
         }
         $names = [];
         foreach ($offerProducts as $offerProduct) {
@@ -1360,7 +1364,7 @@ function chatbot_reply_product_offer(PDO $pdo, array $product, array $catalog): 
     $stmt = $pdo->prepare(
         'SELECT o.name, o.offer_price FROM offers o
          INNER JOIN offer_products op ON op.offer_id = o.id
-         WHERE o.active = TRUE AND op.product_id = :id
+         WHERE ' . OFFER_ON_SQL . ' AND op.product_id = :id
          ORDER BY o.id ASC'
     );
     $stmt->execute(['id' => $product['id']]);

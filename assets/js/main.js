@@ -20,6 +20,27 @@ document.addEventListener('DOMContentLoaded', function () {
     window.addEventListener('scroll', toggleHeaderShadow, { passive: true });
   }
 
+  // Conteggi per le statistiche del pannello (conta.php): solo il numero del
+  // prodotto o le parole cercate, niente che dica chi è il visitatore.
+  var sendCount = function (data) {
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon((window.BD_BASE_URL || '/') + 'conta.php', JSON.stringify(data));
+    }
+  };
+
+  var viewedProduct = document.querySelector('#addToCartForm[data-product-id]');
+  if (viewedProduct) {
+    // Ricaricare la pagina non conta due volte: l'elenco resta in questa
+    // scheda del browser e sparisce quando si chiude.
+    var viewedId = viewedProduct.getAttribute('data-product-id');
+    var viewedIds = [];
+    try { viewedIds = (sessionStorage.getItem('bdViewed') || '').split(',').filter(Boolean); } catch (e) { /* memoria del browser disattivata */ }
+    if (viewedIds.indexOf(viewedId) === -1) {
+      sendCount({ type: 'view', id: Number(viewedId) });
+      try { sessionStorage.setItem('bdViewed', viewedIds.concat(viewedId).join(',')); } catch (e) { /* come sopra */ }
+    }
+  }
+
   var productSearch = document.getElementById('productSearch');
   if (productSearch) {
     // Minuscole, senza accenti né punteggiatura: "E.L.F." si trova con "elf",
@@ -84,7 +105,27 @@ document.addEventListener('DOMContentLoaded', function () {
       if (searchEmpty) searchEmpty.hidden = !(words.length > 0 && total === 0);
     };
 
-    productSearch.addEventListener('input', applyProductFilters);
+    // Ricerca senza risultati: si conta quando chi scrive si è fermato, non a
+    // ogni lettera, e una volta sola per pagina.
+    var missedTerm = '';
+    var missedTimer = 0;
+    var countedTerms = [];
+    var countMissedSearch = function () {
+      window.clearTimeout(missedTimer);
+      if (missedTerm.length >= 3 && countedTerms.indexOf(missedTerm) === -1) {
+        countedTerms.push(missedTerm);
+        sendCount({ type: 'search', term: missedTerm });
+      }
+      missedTerm = '';
+    };
+    productSearch.addEventListener('input', function () {
+      applyProductFilters();
+      window.clearTimeout(missedTimer);
+      missedTerm = searchEmpty && !searchEmpty.hidden ? productSearch.value.trim() : '';
+      if (missedTerm) missedTimer = window.setTimeout(countMissedSearch, 2500);
+    });
+    productSearch.addEventListener('blur', countMissedSearch);
+    window.addEventListener('pagehide', countMissedSearch);
     productSearch.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         productSearch.value = '';

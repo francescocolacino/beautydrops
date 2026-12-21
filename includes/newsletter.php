@@ -90,7 +90,7 @@ function newsletter_missing_config(): array
     if (newsletter_sender_email() === '') {
         $missing[] = 'NEWSLETTER_SENDER_EMAIL';
     }
-    if (newsletter_site_base() === null) {
+    if (site_base_url() === null) {
         $missing[] = 'SITE_URL';
     }
     return $missing;
@@ -106,30 +106,12 @@ function newsletter_is_configured(): bool
  * al sito (anteprima nel pannello); altrimenti usa soltanto SITE_URL o il
  * dominio pubblico di Railway, mai l'Host inviato dal visitatore.
  */
-function newsletter_site_base(): ?string
-{
-    $base = rtrim(newsletter_env('SITE_URL'), '/');
-    if ($base === '' && newsletter_env('RAILWAY_PUBLIC_DOMAIN') !== '') {
-        $base = 'https://' . newsletter_env('RAILWAY_PUBLIC_DOMAIN');
-    }
-    $parts = parse_url($base);
-    if (!is_array($parts) || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])
-        || isset($parts['query']) || isset($parts['fragment'])) {
-        return null;
-    }
-    $local = in_array(strtolower($parts['host']), ['localhost', '127.0.0.1', '[::1]'], true);
-    if (($parts['scheme'] ?? '') !== 'https' && !(($parts['scheme'] ?? '') === 'http' && $local)) {
-        return null;
-    }
-    return $base;
-}
-
 function newsletter_url(string $path, bool $relative = false): string
 {
     if ($relative) {
         return url($path);
     }
-    $base = newsletter_site_base();
+    $base = site_base_url();
     if ($base === null) {
         throw new RuntimeException('Imposta SITE_URL con l\'indirizzo HTTPS pubblico del sito.');
     }
@@ -769,16 +751,15 @@ function newsletter_product_view(array $product, bool $relative): array
         'name' => display_product_name((string) $product['name'], decode_variants($product['variants'] ?? null)),
         'price' => $product['price'] !== null ? (float) $product['price'] : null,
         'url' => newsletter_url('product.php?id=' . (int) $product['id'], $relative),
-        // v cambia insieme alla foto: Gmail e altri tengono una copia delle immagini.
         'image' => !empty($product['image_path'])
-            ? newsletter_url('email-image.php?id=' . (int) $product['id'] . '&v=' . substr(md5((string) $product['image_path']), 0, 8), $relative)
+            ? newsletter_url('email-image.php?id=' . (int) $product['id'] . '&v=' . image_version((string) $product['image_path']), $relative)
             : null,
     ];
 }
 
 /**
  * Offerte e prodotti scelti nel pannello, nell'ordine in cui sono stati
- * scelti. Le offerte spente e i prodotti cancellati nel frattempo si saltano.
+ * scelti. Le offerte spente o scadute e i prodotti cancellati si saltano.
  *
  * @param int[] $offerIds
  * @param int[] $productIds
@@ -787,7 +768,7 @@ function newsletter_product_view(array $product, bool $relative): array
 function newsletter_campaign_data(PDO $pdo, array $offerIds, array $productIds, bool $relative = false): array
 {
     $offers = [];
-    $findOffer = $pdo->prepare('SELECT id, name, offer_price FROM offers WHERE id = :id AND active = TRUE');
+    $findOffer = $pdo->prepare('SELECT id, name, offer_price, ends_at FROM offers WHERE id = :id AND ' . OFFER_ON_SQL);
     $findOfferProducts = $pdo->prepare('SELECT p.id, p.brand, p.name, p.variants, p.price, p.image_path
         FROM offer_products op INNER JOIN products p ON p.id = op.product_id
         WHERE op.offer_id = :id ORDER BY p.name ASC');
@@ -803,6 +784,7 @@ function newsletter_campaign_data(PDO $pdo, array $offerIds, array $productIds, 
         $offers[] = [
             'name' => (string) $offer['name'],
             'price' => (float) $offer['offer_price'],
+            'last_day' => offer_last_day($offer['ends_at']),
             'original' => $savings['sum'],
             'discount' => $savings['discount_percent'],
             'products' => array_map(fn(array $p) => newsletter_product_view($p, $relative), $products),
@@ -930,7 +912,9 @@ function newsletter_offer_html(array $offer): string
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
         . '<td valign="top" style="padding-right:14px;font-size:14px;line-height:1.4;color:#3b2d4c;">' . newsletter_e($offer['name'])
         . '<br><span style="font-size:12px;color:#66597a;">'
-        . newsletter_e(implode(', ', array_map(fn($p) => $p['brand'] . ' ' . $p['name'], $offer['products']))) . '</span></td>'
+        . newsletter_e(implode(', ', array_map(fn($p) => $p['brand'] . ' ' . $p['name'], $offer['products']))) . '</span>'
+        // La data e non "ancora 3 giorni": la mail si può aprire anche dopo.
+        . ($offer['last_day'] !== null ? '<br><span style="font-size:12px;color:#7d5f1f;">Fino al ' . newsletter_e(italian_date($offer['last_day'])) . '</span>' : '') . '</td>'
         . '<td valign="top" align="right" style="line-height:1.4;white-space:nowrap;">' . $price . '</td></tr></table>'
         . '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:9px;"><tr>' . $thumbs . '</tr></table>',
         '13px 24px 0'

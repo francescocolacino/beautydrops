@@ -111,6 +111,23 @@ Permette all'admin di raggruppare **uno o più prodotti** (anche uno solo) sotto
 - Ogni offerta è una card con: nome offerta, miniature + nomi dei prodotti inclusi, prezzo totale originale barrato (quando calcolabile), prezzo offerta in evidenza, percentuale di risparmio
 - Nessun upload immagine dedicato per l'offerta: le card riusano le immagini già caricate dei prodotti inclusi
 
+### Scadenza (dicembre 2026)
+- L'admin può scegliere un "Ultimo giorno" (facoltativo): il sito mostra quanto manca, in giorni, e a mezzanotte ora italiana l'offerta si spegne da sola ovunque (sito, chat, newsletter).
+- Niente conto alla rovescia con ore e secondi e niente finta urgenza: solo la data vera.
+- Ogni query pubblica sulle offerte deve usare `OFFER_ON_SQL` (`includes/functions.php`), mai solo `active = TRUE`.
+
+---
+
+## 🔎 Trova il tuo prodotto, anteprime dei link, statistiche
+
+Scelte del titolare (dicembre 2026), da non cambiare senza chiedere:
+- **Trova il tuo prodotto** (`trova.php`, regole in `includes/finder.php`): da una a quattro domande (zona, che cosa, effetto, budget), senza servizi esterni, come la chat. Mai una risposta che non porta a nessun prodotto.
+- **Anteprima dei link** (`share_tags()`): su WhatsApp e Instagram si vedono foto, nome e prezzo.
+- **Cosa piace ai clienti** (`admin/stats.php`): prodotti più guardati e ricerche senza risultati. Si contano **solo i numeri**, un totale per giorno: niente cookie, indirizzi, orari o servizi come Google Analytics.
+- In nessuno di questi punti compare `purchase_price`.
+
+Funzionamento e test: `README.md`.
+
 ---
 
 ## 💌 Newsletter
@@ -163,7 +180,8 @@ CREATE TABLE offers (
   name VARCHAR(150) NOT NULL,
   offer_price DECIMAL(10,2) NOT NULL,
   active TINYINT(1) NOT NULL DEFAULT 1,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  ends_at TIMESTAMP NULL             -- mezzanotte che chiude l'ultimo giorno; NULL = nessuna scadenza
 );
 
 CREATE TABLE offer_products (
@@ -172,6 +190,21 @@ CREATE TABLE offer_products (
   PRIMARY KEY (offer_id, product_id),
   FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE,
   FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+);
+
+CREATE TABLE product_views (          -- statistiche: solo totali per giorno
+  product_id INT NOT NULL,
+  day DATE NOT NULL,
+  views INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (product_id, day),
+  FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+);
+
+CREATE TABLE missed_searches (        -- ricerche senza risultati, stessi totali
+  term VARCHAR(40) NOT NULL,
+  day DATE NOT NULL,
+  times INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (term, day)
 );
 ```
 
@@ -231,6 +264,10 @@ Il sito deve restare leggero e veloce: preferire CSS puro + JS vanilla + eventua
 - [x] Animazioni hover/scroll-reveal su card prodotto e offerta
 - [x] Design responsive mobile-first
 - [x] Newsletter: iscrizione con consenso, scelta dei prodotti e invio manuale dall'admin
+- [x] Offerte con scadenza: quanto manca sul sito, spegnimento automatico
+- [x] "Trova il tuo prodotto": domande e prodotti adatti, senza servizi esterni
+- [x] Anteprima dei link con foto, nome e prezzo
+- [x] Statistiche nel pannello: prodotti più guardati e ricerche senza risultati, solo numeri
 - [ ] Deploy su hosting PHP/MySQL con link pubblico funzionante
 
 ---

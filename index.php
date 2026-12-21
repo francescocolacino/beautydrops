@@ -1,10 +1,11 @@
 <?php
 require_once __DIR__ . '/includes/functions.php';
+require_once __DIR__ . '/includes/finder.php';
 
 $pdo = get_db();
 
 $offers = $pdo->query(
-    "SELECT * FROM offers WHERE active = TRUE ORDER BY created_at DESC"
+    'SELECT * FROM offers WHERE ' . OFFER_ON_SQL . ' ORDER BY created_at DESC'
 )->fetchAll();
 
 foreach ($offers as &$offer) {
@@ -18,7 +19,12 @@ unset($offer);
 $newArrivals = $pdo->query(
     'SELECT * FROM products WHERE is_new_arrival = TRUE ORDER BY created_at DESC, brand ASC, name ASC'
 )->fetchAll();
-$activeOfferProductIds = $newArrivals ? get_active_offer_product_ids($pdo) : [];
+$activeOfferProductIds = get_active_offer_product_ids($pdo);
+
+// "Trova il tuo prodotto": in home c'è già la prima domanda, il resto è in trova.php.
+$finderCatalog = finder_catalog($pdo);
+$finderZones = finder_options($finderCatalog, 'zona', '');
+$finderPhotos = finder_photos($finderCatalog, 'zona', '', $finderZones, $activeOfferProductIds);
 
 // Fascia dei brand sotto l'apertura: tutti i brand in catalogo, nell'ordine
 // delle pagine categoria, ognuno con il link alla sua sezione.
@@ -56,6 +62,7 @@ $letterProducts = array_slice(array_values(array_filter(
 
 $pageTitle = 'BeautyDrops · Catalogo prodotti beauty';
 $bodyClass = 'page-home';
+$share = ['path' => ''];
 require __DIR__ . '/includes/header.php';
 ?>
 
@@ -90,6 +97,7 @@ require __DIR__ . '/includes/header.php';
       <p class="tagline">Beauty, tech e accessori selezionati per te, organizzati per brand.</p>
       <div class="hero-actions">
         <a href="<?= url('category.php?slug=cosmetici') ?>" class="btn btn-lilac btn-shine">Sfoglia il catalogo beauty</a>
+        <a href="<?= url('trova.php') ?>" class="btn btn-outline">Trova il tuo prodotto</a>
         <?php if (!empty($offers)): ?>
           <a href="#offerte" class="btn btn-outline">Vedi le offerte</a>
         <?php endif; ?>
@@ -159,6 +167,25 @@ require __DIR__ . '/includes/header.php';
 
 <div class="home-top">
 
+<?php if ($finderZones !== []): ?>
+<section class="finder-home" aria-labelledby="finderHomeTitle">
+  <div class="container" data-aos="fade-up">
+    <h2 id="finderHomeTitle">Trova il tuo prodotto</h2>
+    <p>Dove lo vuoi usare?</p>
+    <ul>
+      <?php foreach ($finderZones as $zone => $option): ?>
+        <li>
+          <a href="<?= h(finder_url([], ['zona' => $zone])) ?>">
+            <span class="finder-photo"><?php if (isset($finderPhotos[$zone])): ?><img src="<?= h(url($finderPhotos[$zone])) ?>" alt="" loading="lazy"><?php endif; ?></span>
+            <?= h($option['label']) ?>
+          </a>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  </div>
+</section>
+<?php endif; ?>
+
 <?php if (!empty(UNAVAILABLE_BRANDS)): ?>
 <?php $unavailableBrandsLabel = implode(' e ', UNAVAILABLE_BRANDS); ?>
 <section class="brand-notice-section">
@@ -211,6 +238,12 @@ require __DIR__ . '/includes/header.php';
               <?php endif; ?>
               <span class="offer-price-final"><?= format_price((float)$offer['offer_price']) ?></span>
             </div>
+            <?php if (($timeLeft = offer_time_left($offer['ends_at'])) !== null): ?>
+              <p class="offer-time-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <?= h($timeLeft) ?>
+              </p>
+            <?php endif; ?>
           </div>
         </div>
       <?php endforeach; ?>

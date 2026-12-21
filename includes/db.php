@@ -12,8 +12,9 @@ define('UPLOAD_DIR', dirname(__DIR__) . '/assets/images/products/');
 define('UPLOAD_URL_PATH', 'assets/images/products/');
 define('MAX_UPLOAD_BYTES', 5 * 1024 * 1024);
 
-// Email a cui il cliente invia il PDF del preventivo generato dal carrello.
-define('SHOP_CONTACT_EMAIL', 'admin@beautydrops.it');
+// Email a cui il cliente invia il PDF del preventivo generato dal carrello;
+// è anche il contatto nella pagina privacy.
+define('SHOP_CONTACT_EMAIL', 'infobeautydrops@gmail.com');
 
 define('ORDERS_DIR', dirname(__DIR__) . '/assets/orders/');
 define('ORDERS_URL_PATH', 'assets/orders/');

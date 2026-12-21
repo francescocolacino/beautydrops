@@ -248,9 +248,11 @@ con un limite di invii al giorno.
 1. Crea un account Brevo, aggiungi l'indirizzo da cui vuoi scrivere tra i
    mittenti e confermalo.
 2. Crea una chiave API nella pagina "SMTP e API".
-3. Su Railway, nelle variabili del servizio, imposta le prime due voci della
+3. Su Brevo apri **Security → Authorized IPs** e spegni "Block unknown IP
+   addresses": l'indirizzo IP di Railway può cambiare e verrebbe rifiutato.
+4. Su Railway, nelle variabili del servizio, imposta le prime due voci della
    tabella. La chiave non va mai scritta nella repository, che è pubblica.
-4. In **Admin → Newsletter** premi "Invia la prova" e controlla la mail
+5. In **Admin → Newsletter** premi "Invia la prova" e controlla la mail
    ricevuta, compreso il link per disiscriversi.
 
 | Variabile | Serve? | A cosa serve |

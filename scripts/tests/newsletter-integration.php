@@ -130,6 +130,8 @@ try {
     check(newsletter_normalize_email('  Alice@Example.Test  ') === 'alice@example.test', 'Email is trimmed and normalized');
     check(newsletter_normalize_email('bad@@example.test') === null, 'Invalid email is rejected');
     check(newsletter_find_by_token($pdo, 'bad') === null, 'Malformed confirmation token is rejected');
+    check(str_contains(brevo_error_text(401, ['message' => 'We have detected you are using an unrecognised IP address 192.0.2.1.']), 'Authorized IPs')
+        && str_contains(brevo_error_text(401, ['message' => 'Key not found']), 'BREVO_API_KEY'), 'Panel tells a blocked IP address apart from a wrong API key');
 
     putenv('BREVO_API_KEY');
     check(newsletter_subscribe($pdo, 'offline@example.test') === 'queued', 'Subscription remains pending while Brevo is not configured');

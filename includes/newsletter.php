@@ -216,14 +216,16 @@ function brevo_request(string $method, string $path, ?array $body = null): array
 
 function brevo_error_text(int $status, ?array $data): string
 {
+    $detail = trim((string) ($data['message'] ?? ''));
     $text = match (true) {
+        // Stesso codice 401 della chiave sbagliata, ma la chiave è giusta.
+        $status === 401 && str_contains($detail, 'IP address') => 'Brevo blocca il sito perché non ne riconosce l\'indirizzo IP: su Brevo apri Security, poi "Authorized IPs", e spegni "Block unknown IP addresses".',
         $status === 401 => 'Brevo non accetta la chiave API: controlla BREVO_API_KEY.',
         $status === 402 => 'Brevo segnala crediti esauriti: hai raggiunto il limite di invii del tuo piano.',
         $status === 429 => 'Troppe richieste a Brevo in poco tempo: riprova tra qualche minuto.',
         $status >= 500 => 'Brevo non risponde in questo momento: riprova più tardi.',
         default => 'Brevo ha rifiutato la richiesta (errore ' . $status . ').',
     };
-    $detail = trim((string) ($data['message'] ?? ''));
     if ($detail !== '' && $status !== 401) {
         $text .= ' Dettaglio: ' . mb_substr($detail, 0, 160);
     }

@@ -117,7 +117,10 @@ Permette all'admin di raggruppare **uno o più prodotti** (anche uno solo) sotto
 
 Scelte del titolare (dicembre 2026), da non cambiare senza chiedere:
 - In homepage il modulo è una fascia piccola con la lettera animata, **subito sotto le categorie** (più in basso non la vedeva nessuno). C'è anche nel footer di tutte le pagine.
-- Doppia conferma: si entra tra gli iscritti solo dopo il clic sul link ricevuto via mail.
+- Niente mail di conferma: ci si iscrive subito, spuntando il quadratino del trattamento dei dati (obbligatorio, mai già spuntato).
+- Ci si disiscrive solo dal link in fondo a ogni mail, che deve esserci sempre. Sul sito non se ne parla, tranne che nella pagina privacy.
+- Il titolare sceglie uno per uno i prodotti e le offerte da mettere nella mail.
+- La mail è piccola e sobria: testi di 12-22 px, foto da 64 px, niente fasce colorate grandi (la prima versione era "troppo a bambino, tutto gigante").
 - Le mail partono **solo a mano** da `admin/newsletter.php`, tramite Brevo. Nessun invio automatico quando cambia un prodotto o un'offerta.
 - Nelle mail mai `purchase_price`. La chiave Brevo sta solo nelle variabili di Railway.
 
@@ -221,7 +224,7 @@ Il sito deve restare leggero e veloce: preferire CSS puro + JS vanilla + eventua
 - [x] Upload immagine prodotto
 - [x] Animazioni hover/scroll-reveal su card prodotto e offerta
 - [x] Design responsive mobile-first
-- [x] Newsletter: iscrizione con doppia conferma e invio manuale dall'admin
+- [x] Newsletter: iscrizione con consenso, scelta dei prodotti e invio manuale dall'admin
 - [ ] Deploy su hosting PHP/MySQL con link pubblico funzionante
 
 ---

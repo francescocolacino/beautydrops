@@ -19,12 +19,6 @@
     observer.observe(envelope);
   }
 
-  // Conferma da newsletter.php: chi apre il link della mail non deve cliccare
-  // una seconda volta. I controlli automatici delle caselle di posta aprono i
-  // link di solito senza JavaScript, quindi non confermano al posto suo.
-  var autoForm = document.querySelector('[data-newsletter-autosubmit]');
-  if (autoForm) autoForm.submit();
-
   // Senza fetch il modulo usa il normale invio della pagina.
   if (!window.fetch || !window.FormData) return;
 

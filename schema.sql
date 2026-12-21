@@ -126,16 +126,16 @@ CREATE TABLE IF NOT EXISTS rate_limit_events (
 );
 CREATE INDEX IF NOT EXISTS idx_rate_limit_events_lookup ON rate_limit_events (bucket, client_key, created_at);
 
--- Newsletter (includes/newsletter.php). Doppia conferma: chi lascia la mail
--- resta 'pending' finché non clicca il link della mail di conferma; solo i
--- 'confirmed' entrano nella lista Brevo a cui partono gli aggiornamenti.
--- Chi si disiscrive viene cancellato, senza tenerne traccia. token serve ai
--- link di conferma e disiscrizione.
+-- Newsletter (includes/newsletter.php). Chi spunta il consenso e lascia la
+-- mail è iscritto subito ('confirmed') e viene caricato nella lista Brevo.
+-- Chi si disiscrive viene cancellato, senza tenerne traccia. token e
+-- confirmation_sent_at servivano alla mail di conferma, tolta a dicembre
+-- 2026: non si usano più.
 CREATE TABLE IF NOT EXISTS newsletter_subscribers (
   id BIGSERIAL PRIMARY KEY,
   email VARCHAR(254) NOT NULL,
-  token CHAR(64) NOT NULL UNIQUE,
-  status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed')),
+  token CHAR(64) NULL UNIQUE,
+  status VARCHAR(20) NOT NULL DEFAULT 'confirmed' CHECK (status IN ('pending', 'confirmed')),
   brevo_synced BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   confirmation_sent_at TIMESTAMPTZ NULL,
@@ -145,6 +145,11 @@ CREATE TABLE IF NOT EXISTS newsletter_subscribers (
   source VARCHAR(20) NOT NULL DEFAULT 'home'
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_newsletter_subscribers_email ON newsletter_subscribers (LOWER(email));
+-- Per le tabelle create con la vecchia conferma: chi era in attesa aveva già
+-- chiesto le mail e diventa iscritto come tutti gli altri.
+ALTER TABLE newsletter_subscribers ALTER COLUMN token DROP NOT NULL;
+ALTER TABLE newsletter_subscribers ALTER COLUMN status SET DEFAULT 'confirmed';
+UPDATE newsletter_subscribers SET status = 'confirmed', confirmed_at = NOW() WHERE status = 'pending';
 
 -- Coda persistente delle rimozioni: una disiscrizione non si perde se Brevo
 -- è temporaneamente irraggiungibile. La riga viene eliminata a sincronizzazione riuscita.

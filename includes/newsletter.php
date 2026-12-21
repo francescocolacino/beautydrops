@@ -1,10 +1,10 @@
 <?php
 /**
- * Newsletter BeautyDrops: iscrizione con doppia conferma, disiscrizione e
- * invio degli aggiornamenti (offerte attive e nuovi arrivi) tramite Brevo.
+ * Newsletter BeautyDrops: iscrizione e invio, tramite Brevo, delle mail con i
+ * prodotti e le offerte scelti nel pannello.
  *
- * - La mail di conferma è una mail transazionale: parte perché la persona
- *   l'ha appena chiesta (POST /v3/smtp/email).
+ * - Chi spunta il consenso e lascia la mail è iscritto subito, senza mail di
+ *   conferma. Ci si disiscrive solo dal link in fondo a ogni mail.
  * - Gli aggiornamenti sono campagne Brevo, il canale per le mail
  *   promozionali, inviate alla lista NEWSLETTER_LIST_NAME: Brevo aggiunge il
  *   link per disiscriversi e applica il limite di invii del piano.
@@ -21,8 +21,8 @@
  *                            mail; su Railway basta RAILWAY_PUBLIC_DOMAIN,
  *                            che Railway imposta da sé
  *   BREVO_API_BASE           solo per i test: indirizzo di un finto Brevo
- * Senza chiave le iscrizioni si raccolgono comunque e restano in attesa: la
- * mail di conferma si manda dal pannello quando Brevo è collegato.
+ * Senza chiave le iscrizioni si raccolgono comunque: vengono caricate su
+ * Brevo prima del primo invio.
  *
  * Nelle mail finiscono solo dati pubblici del catalogo: mai i prezzi
  * d'acquisto.
@@ -32,14 +32,16 @@ require_once __DIR__ . '/functions.php';
 
 const NEWSLETTER_MAX_EMAIL_CHARS = 254;
 const NEWSLETTER_LIST_NAME = 'Iscritti sito BeautyDrops';
-/** Le iscrizioni mai confermate si cancellano dopo questi giorni. */
-const NEWSLETTER_PENDING_DAYS = 30;
-/** Alla stessa mail non si rimanda la conferma prima di questi secondi. */
-const NEWSLETTER_RESEND_SECONDS = 300;
+/** Versione del testo accettato con il quadratino in includes/newsletter-form.php. */
+const NEWSLETTER_CONSENT_VERSION = 'newsletter-2026-12-spunta';
+const NEWSLETTER_THANKS = [
+    'title' => 'Iscrizione riuscita',
+    'message' => 'Offerte e novità ti arrivano per mail. Per disiscriverti c\'è un link in fondo a ogni mail.',
+];
 /** Controllo delle disiscrizioni quando si apre il pannello: al massimo ogni 10 minuti. */
 const NEWSLETTER_REFRESH_SECONDS = 600;
 /**
- * Chi ha confermato da meno di questi minuti non si cancella se manca nella
+ * Chi si è iscritto da meno di questi minuti non si cancella se manca nella
  * lista di Brevo: un contatto appena aggiunto può non comparire subito.
  */
 const NEWSLETTER_MISSING_GRACE_MINUTES = 15;
@@ -48,7 +50,7 @@ const NEWSLETTER_CONTACT_PAUSE = 120000;
 const NEWSLETTER_LIST_PROBLEM = 'La lista degli iscritti su Brevo è stata cancellata o svuotata. Gli iscritti sono al sicuro sul sito: premi "Ricrea la lista" prima di inviare.';
 const NEWSLETTER_LIST_CHANGED = 'Il numero della lista Brevo (BREVO_LIST_ID) è cambiato: premi "Ricrea la lista" per portare gli iscritti in quella nuova, oppure rimetti il numero di prima.';
 const NEWSLETTER_MAX_OFFERS = 6;
-const NEWSLETTER_MAX_PRODUCTS = 8;
+const NEWSLETTER_MAX_PRODUCTS = 12;
 const NEWSLETTER_MAX_SUBJECT_CHARS = 150;
 const NEWSLETTER_MAX_INTRO_CHARS = 1000;
 
@@ -343,8 +345,8 @@ function newsletter_brevo_list_id(PDO $pdo, ?string &$error = null, bool $create
 }
 
 /**
- * Mette un iscritto confermato nella lista Brevo. Di norma toglie anche il
- * blocco messo da Brevo a chi si era disiscritto: ha appena riconfermato.
+ * Mette un iscritto nella lista Brevo. Di norma toglie anche il blocco messo
+ * da Brevo a chi si era disiscritto: si è appena riscritto dal sito.
  * Con $keepBlocked = true il blocco resta (vedi newsletter_rebuild_list()).
  */
 function newsletter_push_contact(PDO $pdo, array $subscriber, int $listId, bool $keepBlocked = false): ?string
@@ -362,7 +364,7 @@ function newsletter_push_contact(PDO $pdo, array $subscriber, int $listId, bool 
     return null;
 }
 
-/** Carica su Brevo i confermati non ancora nella lista; restituisce quanti non ci sono riusciti. */
+/** Carica su Brevo gli iscritti non ancora nella lista; restituisce quanti non ci sono riusciti. */
 function newsletter_push_unsynced(PDO $pdo, int $listId): int
 {
     $rows = $pdo->query(
@@ -434,7 +436,7 @@ function newsletter_queue_removal(PDO $pdo, string $email): void
 /**
  * Cancella dal sito chi si è disiscritto dal link nelle mail di Brevo (Brevo
  * lo blocca o lo segna come disiscritto) e chi è stato tolto a mano dalla
- * lista. Riguarda solo chi era già su Brevo: chi ha appena riconfermato dal
+ * lista. Riguarda solo chi era già su Brevo: chi si è appena riscritto dal
  * sito resta, e al caricamento torna attivo anche là.
  *
  * @return string|null errore da mostrare nel pannello, o null
@@ -495,7 +497,7 @@ function newsletter_pull_unsubscribes_locked(PDO $pdo, int $listId): ?string
     }
 
     $rows = $pdo->query(
-        "SELECT id, LOWER(email) AS email, confirmed_at > NOW() - INTERVAL '" . NEWSLETTER_MISSING_GRACE_MINUTES . " minutes' AS just_confirmed
+        "SELECT id, LOWER(email) AS email, confirmed_at > NOW() - INTERVAL '" . NEWSLETTER_MISSING_GRACE_MINUTES . " minutes' AS just_joined
          FROM newsletter_subscribers WHERE brevo_synced = TRUE"
     )->fetchAll();
     // Subito dopo aver ricreato la lista vale la stessa attesa per tutti.
@@ -508,7 +510,7 @@ function newsletter_pull_unsubscribes_locked(PDO $pdo, int $listId): ?string
             $remove[] = $row['id'];
         } elseif (isset($listed[$row['email']])) {
             $stillListed++;
-        } elseif (!$justRebuilt && !$row['just_confirmed']) {
+        } elseif (!$justRebuilt && !$row['just_joined']) {
             $missing[] = $row['id'];
         }
     }
@@ -531,7 +533,7 @@ function newsletter_pull_unsubscribes_locked(PDO $pdo, int $listId): ?string
 }
 
 /**
- * Crea di nuovo la lista su Brevo e ci rimette gli iscritti confermati, dopo
+ * Crea di nuovo la lista su Brevo e ci rimette gli iscritti, dopo
  * che è stata cancellata o svuotata. Chi si era disiscritto resta bloccato su
  * Brevo e al controllo successivo sparisce anche dal sito.
  *
@@ -577,7 +579,7 @@ function newsletter_rebuild_list(PDO $pdo): array
 
 /**
  * Prepara la lista Brevo prima di un invio: toglie chi si è disiscritto dal
- * sito, riprende le disiscrizioni fatte su Brevo e carica i nuovi confermati.
+ * sito, riprende le disiscrizioni fatte su Brevo e carica i nuovi iscritti.
  *
  * @return array{list_id:?int, error:?string, failed:int}
  */
@@ -638,150 +640,47 @@ function newsletter_normalize_email(string $input): ?string
 }
 
 /**
- * Registra un'iscrizione e manda la mail di conferma.
- *
- * @return 'sent'|'already'|'waiting'|'queued' queued: salvata, ma la conferma
- *         non è partita (Brevo non collegato o non raggiungibile)
+ * Iscrive subito l'indirizzo. Chi è già iscritto rinnova il consenso: così
+ * torna attivo anche se nel frattempo si era disiscritto da una mail.
  */
-function newsletter_subscribe(PDO $pdo, string $email, string $source = 'home'): string
+function newsletter_subscribe(PDO $pdo, string $email, string $source = 'home'): void
 {
     $email = newsletter_normalize_email($email) ?? throw new InvalidArgumentException('Indirizzo email non valido.');
-    $source = in_array($source, ['home', 'footer'], true) ? $source : 'home';
-    $pdo->exec("DELETE FROM newsletter_subscribers WHERE status = 'pending' AND created_at < NOW() - INTERVAL '" . NEWSLETTER_PENDING_DAYS . " days'");
-
-    $stmt = $pdo->prepare(
-        "SELECT id, email, token, status,
-                (confirmation_sent_at IS NOT NULL AND confirmation_sent_at > NOW() - INTERVAL '" . NEWSLETTER_RESEND_SECONDS . " seconds') AS recently_sent
-         FROM newsletter_subscribers WHERE LOWER(email) = :email"
-    );
-    $stmt->execute(['email' => $email]);
-    $subscriber = $stmt->fetch();
-
-    if ($subscriber && $subscriber['status'] === 'confirmed') {
-        return 'already';
-    }
-    if ($subscriber && $subscriber['recently_sent']) {
-        return 'waiting';
-    }
-    if (!$subscriber) {
-        $insert = $pdo->prepare(
-            'INSERT INTO newsletter_subscribers (email, token, source) VALUES (:email, :token, :source)
-             ON CONFLICT DO NOTHING RETURNING id, email, token, status'
-        );
-        $insert->execute(['email' => $email, 'token' => bin2hex(random_bytes(32)), 'source' => $source]);
-        $subscriber = $insert->fetch();
-        if (!$subscriber) {
-            return 'waiting'; // iscrizione arrivata in contemporanea
-        }
-    }
-    if (!newsletter_is_configured()) {
-        return 'queued';
-    }
-    return newsletter_send_confirmation($pdo, $subscriber) ? 'sent' : 'queued';
-}
-
-function newsletter_send_confirmation(PDO $pdo, array $subscriber): bool
-{
-    if (!newsletter_is_configured()) {
-        return false;
-    }
-    // Prenota l'invio con un unico UPDATE: due richieste contemporanee non
-    // possono spedire due conferme allo stesso indirizzo.
-    $claim = $pdo->prepare("UPDATE newsletter_subscribers SET confirmation_sent_at = NOW()
-        WHERE id = :id AND status = 'pending'
-          AND created_at >= NOW() - INTERVAL '" . NEWSLETTER_PENDING_DAYS . " days'
-          AND (confirmation_sent_at IS NULL OR confirmation_sent_at < NOW() - INTERVAL '" . NEWSLETTER_RESEND_SECONDS . " seconds')
-        RETURNING id");
-    $claim->execute(['id' => $subscriber['id']]);
-    if ($claim->fetchColumn() === false) {
-        return false;
-    }
-    $confirmUrl = newsletter_url('newsletter.php?confirm=' . $subscriber['token']);
-    $result = brevo_send_transactional(
-        $subscriber['email'],
-        'Conferma la tua iscrizione a ' . SITE_NAME,
-        newsletter_confirmation_html($confirmUrl),
-        newsletter_confirmation_text($confirmUrl),
-        ['newsletter-conferma']
-    );
-    if ($result['error'] !== null) {
-        $pdo->prepare("UPDATE newsletter_subscribers SET confirmation_sent_at = NULL WHERE id = :id AND status = 'pending'")
-            ->execute(['id' => $subscriber['id']]);
-        return false;
-    }
-    return true;
-}
-
-/**
- * Manda la conferma a chi è in attesa e non l'ha mai ricevuta (iscritti
- * prima che Brevo fosse collegato, o quando Brevo non rispondeva).
- *
- * @return array{sent:int, failed:int}
- */
-function newsletter_send_pending_confirmations(PDO $pdo): array
-{
-    $pdo->exec("DELETE FROM newsletter_subscribers WHERE status = 'pending' AND created_at < NOW() - INTERVAL '" . NEWSLETTER_PENDING_DAYS . " days'");
-    $rows = $pdo->query(
-        "SELECT id, email, token FROM newsletter_subscribers
-         WHERE status = 'pending' AND confirmation_sent_at IS NULL ORDER BY id LIMIT 50"
-    )->fetchAll();
-    $sent = 0;
-    foreach ($rows as $row) {
-        if (newsletter_send_confirmation($pdo, $row)) {
-            $sent++;
-        }
-    }
-    return ['sent' => $sent, 'failed' => count($rows) - $sent];
-}
-
-function newsletter_find_by_token(PDO $pdo, string $token): ?array
-{
-    if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
-        return null;
-    }
-    $stmt = $pdo->prepare("SELECT id, email, token, status, brevo_synced FROM newsletter_subscribers WHERE token = :token
-        AND (status = 'confirmed' OR created_at >= NOW() - INTERVAL '" . NEWSLETTER_PENDING_DAYS . " days')");
-    $stmt->execute(['token' => $token]);
-    $subscriber = $stmt->fetch();
-    return $subscriber ?: null;
-}
-
-/** Conferma dal link della mail; null se il link non vale più. */
-function newsletter_confirm(PDO $pdo, string $token): ?array
-{
-    if (!newsletter_action_lock($pdo)) {
-        throw new RuntimeException('È in corso un invio. Riprova tra poco.');
-    }
+    $pdo->beginTransaction();
     try {
-        return newsletter_confirm_locked($pdo, $token);
-    } finally {
-        newsletter_action_unlock($pdo);
+        $save = $pdo->prepare(
+            "INSERT INTO newsletter_subscribers (email, status, confirmed_at, consent_version, source)
+             VALUES (:email, 'confirmed', NOW(), :version, :source)
+             ON CONFLICT (LOWER(email)) DO UPDATE SET status = 'confirmed', confirmed_at = NOW(), consent_at = NOW(),
+                 consent_version = EXCLUDED.consent_version, brevo_synced = FALSE
+             RETURNING id, email"
+        );
+        $save->execute([
+            'email' => $email,
+            'version' => NEWSLETTER_CONSENT_VERSION,
+            'source' => in_array($source, ['home', 'footer'], true) ? $source : 'home',
+        ]);
+        $subscriber = $save->fetch();
+        // Il nuovo consenso supera una rimozione rimasta in coda.
+        $pdo->prepare('DELETE FROM newsletter_removals WHERE email = :email')->execute(['email' => $email]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
     }
-}
 
-function newsletter_confirm_locked(PDO $pdo, string $token): ?array
-{
-    $subscriber = newsletter_find_by_token($pdo, $token);
-    if ($subscriber === null) {
-        return null;
-    }
-    if ($subscriber['status'] !== 'confirmed') {
-        $pdo->prepare("UPDATE newsletter_subscribers SET status = 'confirmed', confirmed_at = NOW() WHERE id = :id")
-            ->execute(['id' => $subscriber['id']]);
-        $subscriber['status'] = 'confirmed';
-        // Il nuovo consenso esplicito supera una rimozione della precedente
-        // iscrizione rimasta in coda durante un guasto di Brevo.
-        $pdo->prepare('DELETE FROM newsletter_removals WHERE email = :email')
-            ->execute(['email' => $subscriber['email']]);
-    }
-    // Se Brevo non risponde ora, l'iscritto viene caricato prima del prossimo invio.
-    if (!$subscriber['brevo_synced'] && newsletter_is_configured()) {
-        $listId = newsletter_brevo_list_id($pdo, $error);
-        if ($listId !== null) {
-            newsletter_push_contact($pdo, $subscriber, $listId);
+    // Se Brevo non risponde o c'è un invio in corso, l'iscritto viene caricato
+    // prima del prossimo invio: per chi si iscrive non cambia nulla.
+    if (newsletter_is_configured() && newsletter_action_lock($pdo)) {
+        try {
+            $listId = newsletter_brevo_list_id($pdo, $error);
+            if ($listId !== null) {
+                newsletter_push_contact($pdo, $subscriber, $listId);
+            }
+        } finally {
+            newsletter_action_unlock($pdo);
         }
     }
-    return $subscriber;
 }
 
 /** Cancella l'iscritto dal sito e lo toglie dalla lista Brevo. */
@@ -818,38 +717,6 @@ function newsletter_delete_subscriber_locked(PDO $pdo, array $subscriber): void
     }
 }
 
-function newsletter_unsubscribe(PDO $pdo, string $token): bool
-{
-    $subscriber = newsletter_find_by_token($pdo, $token);
-    if ($subscriber === null) {
-        return false;
-    }
-    newsletter_delete_subscriber($pdo, $subscriber);
-    return true;
-}
-
-/**
- * Risposta a chi si è appena iscritto, uguale per ogni indirizzo: così non
- * si rivela chi è già in elenco. Finché Brevo non è collegato non parte
- * nessuna mail, quindi non si promette che arrivi subito.
- *
- * @return array{title:string, message:string}
- */
-function newsletter_thanks(): array
-{
-    if (!newsletter_is_configured()) {
-        return [
-            'title' => 'Richiesta ricevuta',
-            'message' => 'Appena partono le nostre mail ti scriviamo. Nella prima trovi il link per confermare l\'iscrizione.',
-        ];
-    }
-    return [
-        'title' => 'Controlla la tua mail',
-        'message' => 'Ti mandiamo una mail con il link per confermare l\'iscrizione. Se non la vedi, guarda nello spam. '
-            . 'Se ricevi già le nostre mail, non devi fare nulla.',
-    ];
-}
-
 /**
  * Iscrizione dal modulo pubblico: stessi controlli per la versione con
  * JavaScript (risposta JSON) e senza (pagina newsletter.php).
@@ -866,11 +733,11 @@ function newsletter_handle_subscribe(PDO $pdo, array $post): array
         return [403, 'La sessione è scaduta: ricarica la pagina e riprova.'];
     }
     if (($post['consent'] ?? null) !== '1') {
-        return [422, 'Per iscriverti, acconsenti a ricevere offerte e novità via email.'];
+        return [422, 'Per iscriverti spunta il quadratino del trattamento dei dati.'];
     }
     // Campo nascosto che solo i programmi automatici compilano: finto successo.
     if (!is_string($post['website'] ?? '') || trim($post['website'] ?? '') !== '') {
-        return [200, newsletter_thanks()['message']];
+        return [200, NEWSLETTER_THANKS['message']];
     }
     $email = is_string($post['email'] ?? null) ? newsletter_normalize_email($post['email']) : null;
     if ($email === null) {
@@ -887,7 +754,7 @@ function newsletter_handle_subscribe(PDO $pdo, array $post): array
         error_log('Newsletter, iscrizione non salvata: ' . $e->getMessage());
         return [500, 'Non siamo riusciti a registrare l\'iscrizione: riprova tra poco.'];
     }
-    return [200, newsletter_thanks()['message']];
+    return [200, NEWSLETTER_THANKS['message']];
 }
 
 // ---------------------------------------------------------------------------
@@ -910,43 +777,45 @@ function newsletter_product_view(array $product, bool $relative): array
 }
 
 /**
- * Offerte attive e nuovi arrivi da mettere nella mail.
+ * Offerte e prodotti scelti nel pannello, nell'ordine in cui sono stati
+ * scelti. Le offerte spente e i prodotti cancellati nel frattempo si saltano.
  *
+ * @param int[] $offerIds
+ * @param int[] $productIds
  * @return array{offers: array, products: array}
  */
-function newsletter_campaign_data(PDO $pdo, bool $withOffers, bool $withProducts, bool $relative = false): array
+function newsletter_campaign_data(PDO $pdo, array $offerIds, array $productIds, bool $relative = false): array
 {
     $offers = [];
-    if ($withOffers) {
-        $rows = $pdo->query(
-            'SELECT id, name, offer_price FROM offers WHERE active = TRUE ORDER BY created_at DESC LIMIT ' . NEWSLETTER_MAX_OFFERS
-        )->fetchAll();
-        foreach ($rows as $offer) {
-            $stmt = $pdo->prepare('SELECT p.id, p.brand, p.name, p.variants, p.price, p.image_path
-                FROM offer_products op INNER JOIN products p ON p.id = op.product_id
-                WHERE op.offer_id = :id ORDER BY p.name ASC');
-            $stmt->execute(['id' => $offer['id']]);
-            $products = $stmt->fetchAll();
-            if ($products === []) {
-                continue;
-            }
-            $savings = calculate_offer_savings((float) $offer['offer_price'], $products);
-            $offers[] = [
-                'name' => (string) $offer['name'],
-                'price' => (float) $offer['offer_price'],
-                'original' => $savings['sum'],
-                'discount' => $savings['discount_percent'],
-                'products' => array_map(fn(array $p) => newsletter_product_view($p, $relative), $products),
-            ];
+    $findOffer = $pdo->prepare('SELECT id, name, offer_price FROM offers WHERE id = :id AND active = TRUE');
+    $findOfferProducts = $pdo->prepare('SELECT p.id, p.brand, p.name, p.variants, p.price, p.image_path
+        FROM offer_products op INNER JOIN products p ON p.id = op.product_id
+        WHERE op.offer_id = :id ORDER BY p.name ASC');
+    foreach (array_slice($offerIds, 0, NEWSLETTER_MAX_OFFERS) as $offerId) {
+        $findOffer->execute(['id' => $offerId]);
+        $offer = $findOffer->fetch();
+        $findOfferProducts->execute(['id' => $offerId]);
+        $products = $findOfferProducts->fetchAll();
+        if (!$offer || $products === []) {
+            continue;
         }
+        $savings = calculate_offer_savings((float) $offer['offer_price'], $products);
+        $offers[] = [
+            'name' => (string) $offer['name'],
+            'price' => (float) $offer['offer_price'],
+            'original' => $savings['sum'],
+            'discount' => $savings['discount_percent'],
+            'products' => array_map(fn(array $p) => newsletter_product_view($p, $relative), $products),
+        ];
     }
+
     $products = [];
-    if ($withProducts) {
-        $rows = $pdo->query(
-            'SELECT id, brand, name, variants, price, image_path FROM products
-             WHERE is_new_arrival = TRUE ORDER BY created_at DESC, brand ASC, name ASC LIMIT ' . NEWSLETTER_MAX_PRODUCTS
-        )->fetchAll();
-        $products = array_map(fn(array $p) => newsletter_product_view($p, $relative), $rows);
+    $findProduct = $pdo->prepare('SELECT id, brand, name, variants, price, image_path, is_new_arrival FROM products WHERE id = :id');
+    foreach (array_slice($productIds, 0, NEWSLETTER_MAX_PRODUCTS) as $productId) {
+        $findProduct->execute(['id' => $productId]);
+        if ($product = $findProduct->fetch()) {
+            $products[] = newsletter_product_view($product, $relative) + ['is_new' => (bool) $product['is_new_arrival']];
+        }
     }
     return ['offers' => $offers, 'products' => $products];
 }
@@ -965,41 +834,41 @@ const NEWSLETTER_SERIF = 'Georgia,\'Times New Roman\',serif';
 /** Pulsante che funziona anche in Outlook (cella di tabella con sfondo). */
 function newsletter_button(string $href, string $label): string
 {
-    return '<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto;">'
-        . '<tr><td align="center" bgcolor="#6f5d91" style="border-radius:999px;background:#6f5d91;">'
-        . '<a href="' . h($href) . '" style="display:inline-block;padding:15px 34px;font-family:Arial,Helvetica,sans-serif;'
-        . 'font-size:16px;font-weight:bold;color:#fbf4ea;text-decoration:none;border-radius:999px;">' . newsletter_e($label) . '</a>'
+    return '<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+        . '<td bgcolor="#6f5d91" style="border-radius:4px;background:#6f5d91;">'
+        . '<a href="' . h($href) . '" style="display:inline-block;padding:11px 22px;font-family:Arial,Helvetica,sans-serif;'
+        . 'font-size:14px;line-height:1.3;color:#fbf4ea;text-decoration:none;border-radius:4px;">' . newsletter_e($label) . '</a>'
         . '</td></tr></table>';
 }
 
 /** Riga della mail: una cella con il suo margine, dentro la cornice. */
-function newsletter_row(string $content, string $padding = '0 28px', string $style = ''): string
+function newsletter_row(string $content, string $padding = '0 24px'): string
 {
-    return '<tr><td style="padding:' . $padding . ';' . $style . '">' . $content . '</td></tr>';
+    return '<tr><td style="padding:' . $padding . ';">' . $content . '</td></tr>';
 }
 
 function newsletter_heading(string $text): string
 {
-    return '<h2 style="margin:0;font-family:' . NEWSLETTER_SERIF . ';font-size:24px;line-height:1.25;font-weight:bold;color:#3b2d4c;">'
-        . newsletter_e($text) . '</h2>';
+    return '<h2 style="margin:0;padding-bottom:10px;border-bottom:1px solid #e6dbea;font-family:' . NEWSLETTER_SERIF
+        . ';font-size:17px;line-height:1.3;font-weight:normal;color:#6f5d91;">' . newsletter_e($text) . '</h2>';
 }
 
-/** Fascia rosa sotto la testata: il titolo della mail e due righe di testo. */
-function newsletter_hero(string $title, string $text): string
+/** Titolo della mail e, sotto, il messaggio. */
+function newsletter_intro(string $title, string $text): string
 {
-    $content = '<h1 style="margin:0;font-family:' . NEWSLETTER_SERIF . ';font-size:32px;line-height:1.2;font-weight:bold;color:#3b2d4c;">'
+    $content = '<h1 style="margin:0;font-family:' . NEWSLETTER_SERIF . ';font-size:22px;line-height:1.3;font-weight:normal;color:#3b2d4c;">'
         . newsletter_e($title) . '</h1>';
     if (trim($text) !== '') {
-        $content .= '<p style="margin:14px 0 0;font-size:16px;line-height:1.6;color:#3b2d4c;">'
+        $content .= '<p style="margin:8px 0 0;font-size:14px;line-height:1.6;color:#66597a;">'
             . nl2br(newsletter_e(trim($text)), false) . '</p>';
     }
-    return '<tr><td bgcolor="#f6d3de" align="center" style="padding:38px 32px 40px;background-color:#f6d3de;'
-        . 'background-image:linear-gradient(155deg,#f1c1d1,#f9e2e8 78%);">' . $content . '</td></tr>';
+    return newsletter_row($content, '26px 24px 4px');
 }
 
 /**
- * Cornice comune alle mail: testata lilla con il logo, righe di contenuto e
- * piede lilla scuro. $rows sono righe <tr>, vedi newsletter_row().
+ * Cornice comune alle mail: striscia lilla con il logo, righe di contenuto e
+ * piede. $rows sono righe <tr>, vedi newsletter_row(). Tutto parte dallo
+ * stesso margine a sinistra.
  */
 function newsletter_layout(string $title, string $preheader, string $rows, string $footer, bool $relative = false): string
 {
@@ -1009,81 +878,79 @@ function newsletter_layout(string $title, string $preheader, string $rows, strin
         . '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
         . '<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">'
         . '<title>' . newsletter_e($title) . '</title></head>'
-        . '<body style="margin:0;padding:0;background:#f3e8f1;">'
-        . '<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f3e8f1;">' . newsletter_e($preheader) . '</div>'
-        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3e8f1;table-layout:fixed;">'
+        . '<body style="margin:0;padding:0;background:#f1e9f2;">'
+        . '<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f1e9f2;">' . newsletter_e($preheader) . '</div>'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1e9f2;">'
         . '<tr><td align="center" style="padding:20px 10px;">'
-        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fdf9fc;'
-        . 'border-radius:24px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#3b2d4c;">'
-        . '<tr><td align="center" bgcolor="#6f5d91" style="background:#6f5d91;padding:18px 24px;">'
-        . '<a href="' . h($home) . '" style="text-decoration:none;"><img src="' . h($logo) . '" width="180" height="75" alt="BeautyDrops" '
-        . 'style="display:block;width:180px;height:auto;border:0;color:#fbf4ea;font-family:' . NEWSLETTER_SERIF . ';font-size:26px;"></a>'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fdf9fc;'
+        . 'border-radius:6px;overflow:hidden;text-align:left;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#3b2d4c;">'
+        . '<tr><td bgcolor="#6f5d91" style="background:#6f5d91;padding:12px 24px;">'
+        . '<a href="' . h($home) . '" style="text-decoration:none;"><img src="' . h($logo) . '" width="108" height="45" alt="BeautyDrops" '
+        . 'style="display:block;width:108px;height:45px;border:0;color:#fbf4ea;font-family:' . NEWSLETTER_SERIF . ';font-size:18px;"></a>'
         . '</td></tr>'
         . $rows
-        . '<tr><td bgcolor="#45375c" align="center" style="background:#45375c;padding:24px 32px 26px;font-size:13px;line-height:1.6;color:#e6dcea;">'
+        . '<tr><td bgcolor="#f5eef6" style="background:#f5eef6;padding:14px 24px;font-size:12px;line-height:1.6;color:#66597a;">'
         . $footer . '</td></tr>'
         . '</table></td></tr></table></body></html>';
 }
 
-/**
- * Foto quadrata del prodotto, larga quanto la sua cella. $width è la misura
- * per i programmi di posta che ignorano le percentuali (Outlook).
- */
-function newsletter_image(array $product, int $width): string
+/** Foto quadrata del prodotto, a misura fissa: resta piccola su ogni schermo. */
+function newsletter_image(array $product, int $size): string
 {
     if ($product['image'] === null) {
-        return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" height="' . $width . '" '
-            . 'bgcolor="#f4ebf4" style="border-radius:16px;font-family:' . NEWSLETTER_SERIF . ';font-size:18px;color:#6f5d91;">'
-            . newsletter_e($product['brand']) . '</td></tr></table>';
+        return '<table role="presentation" width="' . $size . '" cellpadding="0" cellspacing="0"><tr><td align="center" height="' . $size . '" '
+            . 'bgcolor="#f4ebf4" style="border-radius:4px;font-size:11px;line-height:1.2;color:#6f5d91;">'
+            . newsletter_e(mb_substr($product['brand'], 0, 12)) . '</td></tr></table>';
     }
-    return '<img src="' . h($product['image']) . '" width="' . $width . '" alt="' . newsletter_e($product['brand'] . ' ' . $product['name']) . '" '
-        . 'style="display:block;width:100%;height:auto;border:0;border-radius:16px;background:#f4ebf4;font-size:13px;color:#66597a;">';
+    return '<img src="' . h($product['image']) . '" width="' . $size . '" height="' . $size . '" alt="' . newsletter_e($product['brand'] . ' ' . $product['name']) . '" '
+        . 'style="display:block;width:' . $size . 'px;height:' . $size . 'px;border:0;border-radius:4px;background:#f4ebf4;font-size:11px;color:#66597a;">';
 }
 
+/** Offerta: nome e prezzo su una riga, sotto le miniature di cosa contiene. */
 function newsletter_offer_html(array $offer): string
 {
-    $photos = array_slice($offer['products'], 0, 3);
-    $cells = '';
-    foreach ($photos as $i => $product) {
-        $cells .= ($i > 0 ? '<td width="8" style="width:8px;font-size:0;">&nbsp;</td>' : '')
-            . '<td valign="top"><a href="' . h($product['url']) . '" style="text-decoration:none;">'
-            . newsletter_image($product, intdiv(544 - 8 * (count($photos) - 1), count($photos))) . '</a></td>';
+    $thumbs = '';
+    foreach (array_slice($offer['products'], 0, 4) as $product) {
+        $thumbs .= '<td style="padding-right:6px;"><a href="' . h($product['url']) . '" style="text-decoration:none;">'
+            . newsletter_image($product, 54) . '</a></td>';
+    }
+    if (count($offer['products']) > 4) {
+        $thumbs .= '<td style="font-size:13px;color:#66597a;">+' . (count($offer['products']) - 4) . '</td>';
     }
 
-    $price = '<span style="font-size:24px;font-weight:bold;color:#574672;white-space:nowrap;">' . newsletter_e(format_price($offer['price'])) . '</span>';
+    $price = '<span style="font-size:15px;font-weight:bold;color:#574672;">' . newsletter_e(format_price($offer['price'])) . '</span>';
     if ($offer['original'] !== null && $offer['original'] > $offer['price']) {
-        $price = '<span style="font-size:14px;color:#66597a;text-decoration:line-through;white-space:nowrap;">'
-            . newsletter_e(format_price($offer['original'])) . '</span><br>' . $price;
+        $price = '<span style="font-size:12px;color:#66597a;text-decoration:line-through;">' . newsletter_e(format_price($offer['original'])) . '</span>&nbsp; ' . $price;
     }
     if ($offer['discount'] !== null && $offer['discount'] > 0) {
-        $price .= '<br><span style="font-size:14px;font-weight:bold;color:#7d5f1f;white-space:nowrap;">Risparmi il ' . (int) $offer['discount'] . '%</span>';
+        $price .= '<br><span style="font-size:12px;color:#7d5f1f;">Risparmi il ' . (int) $offer['discount'] . '%</span>';
     }
 
-    // Una sola foto occuperebbe mezza mail: resta grande come nelle altre offerte.
-    $photosWidth = count($photos) === 1 ? '50%' : '100%';
     return newsletter_row(
-        '<table role="presentation" width="' . $photosWidth . '" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr>' . $cells . '</tr></table>'
-        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;"><tr>'
-        . '<td valign="top" style="padding-right:16px;">'
-        . '<p style="margin:0 0 4px;font-family:' . NEWSLETTER_SERIF . ';font-size:20px;line-height:1.3;font-weight:bold;color:#3b2d4c;">' . newsletter_e($offer['name']) . '</p>'
-        . '<p style="margin:0;font-size:14px;line-height:1.5;color:#66597a;">'
-        . newsletter_e(implode(', ', array_map(fn($p) => $p['brand'] . ' ' . $p['name'], $offer['products']))) . '</p></td>'
-        . '<td valign="top" align="right" style="line-height:1.35;">' . $price . '</td>'
-        . '</tr></table>',
-        '18px 28px 14px'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+        . '<td valign="top" style="padding-right:14px;font-size:14px;line-height:1.4;color:#3b2d4c;">' . newsletter_e($offer['name'])
+        . '<br><span style="font-size:12px;color:#66597a;">'
+        . newsletter_e(implode(', ', array_map(fn($p) => $p['brand'] . ' ' . $p['name'], $offer['products']))) . '</span></td>'
+        . '<td valign="top" align="right" style="line-height:1.4;white-space:nowrap;">' . $price . '</td></tr></table>'
+        . '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:9px;"><tr>' . $thumbs . '</tr></table>',
+        '13px 24px 0'
     );
 }
 
+/** Prodotto: foto piccola, brand e nome, prezzo a destra. */
 function newsletter_product_html(array $product): string
 {
-    return '<a href="' . h($product['url']) . '" style="display:block;text-decoration:none;color:#3b2d4c;">'
-        . newsletter_image($product, 264)
-        . '<span style="display:block;margin-top:10px;font-size:13px;font-weight:bold;color:#7d5f1f;">' . newsletter_e($product['brand']) . '</span>'
-        . '<span style="display:block;font-size:15px;line-height:1.4;color:#3b2d4c;">' . newsletter_e($product['name']) . '</span>'
-        . ($product['price'] !== null
-            ? '<span style="display:block;margin-top:3px;font-size:16px;font-weight:bold;color:#574672;">' . newsletter_e(format_price($product['price'])) . '</span>'
-            : '')
-        . '</a>';
+    $link = 'style="text-decoration:none;color:#3b2d4c;"';
+    return newsletter_row(
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+        . '<td width="64" style="width:64px;"><a href="' . h($product['url']) . '" ' . $link . '>' . newsletter_image($product, 64) . '</a></td>'
+        . '<td style="padding:0 12px 0 14px;font-size:14px;line-height:1.4;"><a href="' . h($product['url']) . '" ' . $link . '>'
+        . '<span style="font-size:12px;color:#7d5f1f;">' . newsletter_e($product['brand']) . '</span><br>' . newsletter_e($product['name']) . '</a></td>'
+        . '<td align="right" style="font-size:14px;white-space:nowrap;color:#574672;">'
+        . ($product['price'] !== null ? newsletter_e(format_price($product['price'])) : '') . '</td>'
+        . '</tr></table>',
+        '12px 24px 0'
+    );
 }
 
 /**
@@ -1095,74 +962,43 @@ function newsletter_product_html(array $product): string
 function newsletter_campaign_html(array $data, string $subject, string $intro, string $mode): string
 {
     $relative = $mode === 'preview';
-    $rows = newsletter_hero($subject, $intro);
+    [$offers, $products] = [$data['offers'], $data['products']];
+    $rows = newsletter_intro($subject, $intro);
 
-    if ($data['offers'] !== []) {
-        $rows .= newsletter_row(newsletter_heading('Super Offerte'), '34px 28px 0');
-        foreach ($data['offers'] as $offer) {
-            $rows .= newsletter_offer_html($offer);
-        }
-        $rows .= newsletter_row(newsletter_button(newsletter_url('index.php#offerte', $relative), 'Vedi le offerte'), '16px 28px 6px');
+    if ($offers !== []) {
+        $rows .= newsletter_row(newsletter_heading(count($offers) === 1 ? 'In offerta' : 'Super Offerte'), '20px 24px 0')
+            . implode('', array_map('newsletter_offer_html', $offers));
     }
-
-    if ($data['products'] !== []) {
-        $rows .= newsletter_row(newsletter_heading('Nuovi arrivi'), '34px 28px 18px');
-        $grid = '';
-        foreach (array_chunk($data['products'], 2) as $pair) {
-            $grid .= '<tr><td valign="top" style="padding-bottom:24px;">' . newsletter_product_html($pair[0]) . '</td>'
-                . '<td width="16" style="width:16px;font-size:0;">&nbsp;</td>'
-                . '<td valign="top" style="padding-bottom:24px;">' . (isset($pair[1]) ? newsletter_product_html($pair[1]) : '&nbsp;') . '</td></tr>';
-        }
-        $rows .= newsletter_row('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">' . $grid . '</table>')
-            . newsletter_row(newsletter_button(newsletter_url('category.php?slug=cosmetici', $relative), 'Sfoglia il catalogo'), '4px 28px 6px');
+    if ($products !== []) {
+        $allNew = !in_array(false, array_column($products, 'is_new'), true);
+        $rows .= newsletter_row(newsletter_heading($allNew ? 'Nuovi arrivi' : 'Scelti per te'), ($offers !== [] ? '26px' : '20px') . ' 24px 0')
+            . implode('', array_map('newsletter_product_html', $products));
     }
-
-    // Lo stesso sconto automatico spiegato in home e nel carrello.
-    $tiers = '';
-    foreach (['2 pezzi' => '-5%', '3 o 4 pezzi' => '-10%', '5 o più' => '-15%'] as $quantity => $discount) {
-        $tiers .= '<td align="center" style="font-size:14px;line-height:1.5;color:#3b2d4c;">'
-            . '<span style="font-family:' . NEWSLETTER_SERIF . ';font-size:22px;font-weight:bold;color:#574672;">' . $discount . '</span><br>' . $quantity . '</td>';
+    if ($offers !== [] || $products !== []) {
+        [$link, $label] = match (true) {
+            $products === [] => [newsletter_url('index.php#offerte', $relative), 'Vedi le offerte'],
+            $offers === [] && count($products) === 1 => [$products[0]['url'], 'Vedi il prodotto'],
+            default => [newsletter_url('index.php', $relative), 'Apri il catalogo'],
+        };
+        $rows .= newsletter_row(newsletter_button($link, $label), '22px 24px 0')
+            // Lo stesso sconto automatico spiegato in home e nel carrello.
+            . newsletter_row('<p style="margin:0;font-size:12px;line-height:1.6;color:#66597a;">Più pezzi dello stesso prodotto, sconto automatico nel carrello: '
+                . '-5% con 2, -10% con 3 o 4, -15% da 5.</p>', '16px 24px 24px');
+    } else {
+        $rows .= newsletter_row('', '0 24px 20px');
     }
-    $rows .= newsletter_row(
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f7ecd2" style="table-layout:fixed;background:#f7ecd2;border-radius:16px;">'
-        . '<tr><td colspan="3" align="center" style="padding:18px 16px 10px;font-size:15px;color:#3b2d4c;">Più pezzi dello stesso prodotto, sconto automatico nel carrello</td></tr>'
-        . '<tr>' . $tiers . '</tr><tr><td colspan="3" style="height:16px;font-size:0;line-height:16px;">&nbsp;</td></tr></table>',
-        '30px 28px 34px'
-    );
 
     $unsubscribe = match ($mode) {
-        'brevo' => '<a href="{{ unsubscribe }}" style="color:#e8d29d;">Disiscriviti</a>',
+        'brevo' => 'Non vuoi più riceverla? <a href="{{ unsubscribe }}" style="color:#574672;">Disiscriviti</a>',
         'test' => 'È una prova: agli iscritti qui arriva il link per disiscriversi.',
-        default => '<a href="#" style="color:#e8d29d;">Disiscriviti</a>',
+        default => 'Non vuoi più riceverla? <a href="#" style="color:#574672;">Disiscriviti</a>',
     };
-    $footer = '<p style="margin:0 0 6px;">Ricevi questa mail perché l\'hai chiesta sul sito ' . newsletter_e(SITE_NAME) . '.</p>'
-        . '<p style="margin:0;">' . $unsubscribe . '</p>';
+    $footer = 'Ricevi questa mail perché hai lasciato il tuo indirizzo sul sito ' . newsletter_e(SITE_NAME) . '.<br>' . $unsubscribe;
 
-    $preheader = $data['offers'] !== []
-        ? 'In offerta: ' . implode(', ', array_map(fn($o) => $o['name'], $data['offers']))
-        : 'Appena arrivati: ' . implode(', ', array_unique(array_map(fn($p) => $p['brand'], array_slice($data['products'], 0, 4))));
+    $preheader = implode(', ', $offers !== []
+        ? array_column($offers, 'name')
+        : array_map(fn($p) => $p['brand'] . ' ' . $p['name'], array_slice($products, 0, 3)));
     return newsletter_layout($subject, mb_substr($preheader, 0, 140), $rows, $footer, $relative);
-}
-
-function newsletter_confirmation_html(string $confirmUrl): string
-{
-    $rows = newsletter_hero('Confermi l\'iscrizione?', 'Ti scriveremo quando parte un\'offerta o arriva qualcosa di nuovo.')
-        . newsletter_row(newsletter_button($confirmUrl, 'Conferma l\'iscrizione'), '34px 28px 26px')
-        . newsletter_row(
-            '<p style="margin:0;font-size:13px;line-height:1.6;color:#66597a;text-align:center;">Se il pulsante non funziona, apri questo indirizzo:<br>'
-            . '<a href="' . h($confirmUrl) . '" style="color:#574672;word-break:break-all;">' . h($confirmUrl) . '</a></p>',
-            '0 28px 34px'
-        );
-    $footer = '<p style="margin:0;">Non hai chiesto tu l\'iscrizione? Ignora questa mail: senza conferma non ti scriveremo.</p>';
-    return newsletter_layout('Conferma la tua iscrizione', 'Un clic e ricevi offerte e nuovi arrivi di ' . SITE_NAME . '.', $rows, $footer);
-}
-
-function newsletter_confirmation_text(string $confirmUrl): string
-{
-    return "Confermi l'iscrizione?\n\n"
-        . "Ti scriveremo quando parte un'offerta o arriva qualcosa di nuovo su " . SITE_NAME . ".\n"
-        . "Per confermare apri questo link:\n" . $confirmUrl . "\n\n"
-        . "Non hai chiesto tu l'iscrizione? Ignora questa mail: senza conferma non ti scriveremo.\n";
 }
 
 // ---------------------------------------------------------------------------
@@ -1170,7 +1006,7 @@ function newsletter_confirmation_text(string $confirmUrl): string
 // ---------------------------------------------------------------------------
 
 /** @return array{ok:bool, message:string} */
-function newsletter_send_test(PDO $pdo, string $to, string $subject, string $intro, bool $withOffers, bool $withProducts): array
+function newsletter_send_test(PDO $pdo, string $to, string $subject, string $intro, array $offerIds, array $productIds): array
 {
     if (trim($subject) === '' || mb_strlen($subject) > NEWSLETTER_MAX_SUBJECT_CHARS
         || mb_strlen($intro) > NEWSLETTER_MAX_INTRO_CHARS || preg_match('/[\r\n]/', $subject)) {
@@ -1183,9 +1019,9 @@ function newsletter_send_test(PDO $pdo, string $to, string $subject, string $int
     if ($email === null) {
         return ['ok' => false, 'message' => 'Scrivi un indirizzo valido a cui mandare la prova.'];
     }
-    $data = newsletter_campaign_data($pdo, $withOffers, $withProducts);
+    $data = newsletter_campaign_data($pdo, $offerIds, $productIds);
     if ($data['offers'] === [] && $data['products'] === []) {
-        return ['ok' => false, 'message' => 'Non c\'è niente da mostrare: nessuna offerta attiva o nessun nuovo arrivo tra quelli scelti.'];
+        return ['ok' => false, 'message' => 'Scegli almeno un prodotto o un\'offerta da mettere nella mail.'];
     }
     $result = brevo_send_transactional($email, '[Prova] ' . $subject, newsletter_campaign_html($data, $subject, $intro, 'test'), null, ['newsletter-prova']);
     return $result['error'] !== null
@@ -1198,19 +1034,19 @@ function newsletter_send_test(PDO $pdo, string $to, string $subject, string $int
  *
  * @return array{ok:bool, message:string}
  */
-function newsletter_send_campaign(PDO $pdo, string $subject, string $intro, bool $withOffers, bool $withProducts): array
+function newsletter_send_campaign(PDO $pdo, string $subject, string $intro, array $offerIds, array $productIds): array
 {
     if (!newsletter_action_lock($pdo)) {
         return ['ok' => false, 'message' => 'È già in corso un invio o una sincronizzazione. Riprova tra poco.'];
     }
     try {
-        return newsletter_send_campaign_locked($pdo, $subject, $intro, $withOffers, $withProducts);
+        return newsletter_send_campaign_locked($pdo, $subject, $intro, $offerIds, $productIds);
     } finally {
         newsletter_action_unlock($pdo);
     }
 }
 
-function newsletter_send_campaign_locked(PDO $pdo, string $subject, string $intro, bool $withOffers, bool $withProducts): array
+function newsletter_send_campaign_locked(PDO $pdo, string $subject, string $intro, array $offerIds, array $productIds): array
 {
     if (trim($subject) === '' || mb_strlen($subject) > NEWSLETTER_MAX_SUBJECT_CHARS
         || mb_strlen($intro) > NEWSLETTER_MAX_INTRO_CHARS || preg_match('/[\r\n]/', $subject)) {
@@ -1219,9 +1055,9 @@ function newsletter_send_campaign_locked(PDO $pdo, string $subject, string $intr
     if (!newsletter_is_configured()) {
         return ['ok' => false, 'message' => 'Collega prima Brevo: mancano ' . implode(' e ', newsletter_missing_config()) . '.'];
     }
-    $data = newsletter_campaign_data($pdo, $withOffers, $withProducts);
+    $data = newsletter_campaign_data($pdo, $offerIds, $productIds);
     if ($data['offers'] === [] && $data['products'] === []) {
-        return ['ok' => false, 'message' => 'Non c\'è niente da inviare: nessuna offerta attiva o nessun nuovo arrivo tra quelli scelti.'];
+        return ['ok' => false, 'message' => 'Scegli almeno un prodotto o un\'offerta da mettere nella mail.'];
     }
 
     $list = newsletter_prepare_list($pdo);
@@ -1232,7 +1068,7 @@ function newsletter_send_campaign_locked(PDO $pdo, string $subject, string $intr
         "SELECT COUNT(*) FROM newsletter_subscribers WHERE status = 'confirmed' AND brevo_synced = TRUE"
     )->fetchColumn();
     if ($recipients === 0) {
-        return ['ok' => false, 'message' => 'Non ci sono ancora iscritti confermati a cui inviare.'];
+        return ['ok' => false, 'message' => 'Non ci sono ancora iscritti a cui inviare.'];
     }
 
     $record = function (?int $campaignId, bool $sent, ?string $error) use ($pdo, $subject, $recipients, $data): void {
@@ -1274,7 +1110,7 @@ function newsletter_send_campaign_locked(PDO $pdo, string $subject, string $intr
     $message = 'Mail inviata a ' . $recipients . ($recipients === 1 ? ' iscritto' : ' iscritti')
         . ': arriva nei prossimi minuti.';
     if ($list['failed'] > 0) {
-        $message .= ' ' . $list['failed'] . ' nuovi confermati non sono stati caricati su Brevo: li riprovo al prossimo invio.';
+        $message .= ' ' . $list['failed'] . ' nuovi iscritti non sono stati caricati su Brevo: li riprovo al prossimo invio.';
     }
     return ['ok' => true, 'message' => $message];
 }

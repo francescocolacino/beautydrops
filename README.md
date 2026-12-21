@@ -234,11 +234,11 @@ domande lunghe al massimo 300 caratteri.
 ## Newsletter
 
 Chi visita il sito lascia la mail in homepage, sotto le categorie, o nel
-footer di ogni pagina, riceve un link di conferma e solo dopo il clic entra tra gli
-iscritti. Le mail su offerte e nuovi arrivi partono **solo a mano** da
-**Admin → Newsletter**: si scelgono offerte e prodotti, si guarda
-l'anteprima, si manda una prova a sé stessi e poi a tutti. Modificare un
-prodotto o un'offerta non invia nulla.
+footer di ogni pagina, e spunta il consenso al trattamento dei dati: è
+iscritto subito, senza mail di conferma. Le mail partono **solo a mano** da
+**Admin → Newsletter**: si cercano e si spuntano i prodotti (fino a 12) e le
+offerte da mostrare, si guarda l'anteprima, si manda una prova a sé stessi e
+poi a tutti. Modificare un prodotto o un'offerta non invia nulla.
 
 ### Collegare Brevo
 
@@ -263,15 +263,15 @@ con un limite di invii al giorno.
 | `SITE_URL` | no | Indirizzo pubblico del sito per i link nelle mail; su Railway si usa da solo `RAILWAY_PUBLIC_DOMAIN` |
 | `BREVO_LIST_ID` | no | Lista Brevo da usare; senza, il sito ne crea una. Deve contenere solo gli iscritti di questo sito |
 
-Finché Brevo non è collegato le iscrizioni si raccolgono lo stesso e restano
-in attesa: poi si preme "Invia le conferme" (50 alla volta). Le iscrizioni
-mai confermate si cancellano dopo 30 giorni.
+Finché Brevo non è collegato le iscrizioni si raccolgono lo stesso: vengono
+caricate su Brevo prima del primo invio.
 
 ### Disiscrizioni
 
-Ogni mail contiene il link per disiscriversi, gestito da Brevo. Prima di ogni
-invio il sito toglie dal proprio elenco chi si è disiscritto lì, e toglie da
-Brevo chi è stato rimosso dal pannello; se non ci riesce, l'invio si ferma.
+Ci si disiscrive solo dal link in fondo a ogni mail, gestito da Brevo; sul
+sito non c'è un'altra strada. Prima di ogni invio il sito toglie dal proprio
+elenco chi si è disiscritto lì, e toglie da Brevo chi è stato rimosso dal
+pannello; se non ci riesce, l'invio si ferma.
 Se la lista su Brevo viene cancellata o svuotata per sbaglio, gli iscritti
 restano sul sito e nel pannello compare "Ricrea la lista".
 
@@ -282,7 +282,7 @@ contatto indicato lì deve essere una casella che qualcuno legge.
 
 File: `includes/newsletter.php` (motore e testo delle mail),
 `includes/newsletter-form.php` (modulo), `newsletter-subscribe.php`
-(iscrizione), `newsletter.php` (conferma e disiscrizione),
+(iscrizione), `newsletter.php` (pagina per chi non ha JavaScript),
 `email-image.php` (foto per le mail), `admin/newsletter.php` (pannello).
 
 ### Test

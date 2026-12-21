@@ -6,7 +6,7 @@ $json = str_contains(strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? '')), 'appl
 
 function newsletter_subscribe_reply(int $status, string $message, bool $json): never
 {
-    $title = $status === 200 ? newsletter_thanks()['title'] : '';
+    $title = $status === 200 ? NEWSLETTER_THANKS['title'] : '';
     if ($json) {
         http_response_code($status);
         header('Content-Type: application/json; charset=utf-8');
@@ -32,13 +32,13 @@ if (!request_is_same_origin() || !is_string($token) || empty($_SESSION['csrf_tok
     newsletter_subscribe_reply(403, 'La sessione è scaduta: ricarica la pagina e riprova.', $json);
 }
 if (($_POST['consent'] ?? null) !== '1') {
-    newsletter_subscribe_reply(422, 'Per iscriverti, acconsenti a ricevere offerte e novità via email.', $json);
+    newsletter_subscribe_reply(422, 'Per iscriverti spunta il quadratino del trattamento dei dati.', $json);
 }
 if (!is_string($_POST['email'] ?? null) || newsletter_normalize_email($_POST['email']) === null) {
     newsletter_subscribe_reply(422, 'Inserisci un indirizzo email valido.', $json);
 }
 if (!is_string($_POST['website'] ?? '') || trim($_POST['website'] ?? '') !== '') {
-    newsletter_subscribe_reply(200, newsletter_thanks()['message'], $json);
+    newsletter_subscribe_reply(200, NEWSLETTER_THANKS['message'], $json);
 }
 try {
     [$status, $message] = newsletter_handle_subscribe(get_db(), $_POST);

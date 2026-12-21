@@ -38,8 +38,62 @@
 /* A sinistra si scrive, a destra si vede la mail com'è sul telefono. */
 .news-compose { display: grid; gap: 24px; align-items: start; }
 
-.news-choices { margin: 0 0 18px; padding: 0; border: 0; }
+/* Scelta dei prodotti: sopra i scelti in ordine, sotto il catalogo da cercare. */
+.news-pick,
+.news-choices { min-width: 0; margin: 0 0 18px; padding: 0; border: 0; }
+.news-pick legend,
 .news-choices legend { margin-bottom: 6px; padding: 0; font-size: 0.85rem; font-weight: 500; }
+.news-pick legend small { margin-left: 4px; color: var(--color-text-soft); font-weight: 400; }
+
+.news-picked { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.news-picked:not(:empty) { margin-bottom: 10px; }
+.news-picked li,
+.news-product { display: flex; align-items: center; gap: 10px; }
+.news-picked li { padding: 6px 8px; border-radius: 10px; background: var(--color-pink-soft); }
+
+.news-picked button {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.news-picked button:hover { background: rgba(59, 45, 76, 0.1); }
+.news-picked li:first-child button:first-of-type { visibility: hidden; }
+
+.news-pick-search { display: flex; gap: 8px; }
+.news-pick-search .btn { flex-shrink: 0; }
+
+.news-catalog {
+  position: relative;
+  max-height: 296px;
+  margin-top: 8px;
+  overflow-y: auto;
+  border: 1px solid rgba(59, 45, 76, 0.12);
+  border-radius: var(--radius-sm);
+}
+
+.news-product { padding: 7px 12px; font-size: 0.86rem; cursor: pointer; }
+.news-product + .news-product { border-top: 1px solid rgba(59, 45, 76, 0.07); }
+.news-product:hover { background: var(--color-pink-soft); }
+.news-product:has(input:disabled) { opacity: 0.5; cursor: default; }
+.news-product input { flex-shrink: 0; width: 18px; height: 18px; margin: 0; accent-color: var(--color-lilac); }
+
+.news-pick img,
+.news-product-blank { flex-shrink: 0; width: 44px; height: 44px; border-radius: 8px; background: var(--color-pink-soft); object-fit: contain; mix-blend-mode: multiply; }
+
+.news-product-name { flex: 1; min-width: 0; font-size: 0.86rem; line-height: 1.35; }
+.news-product-name small { display: block; color: var(--color-text-soft); font-size: 0.76rem; }
+.news-product-name b { margin-left: 4px; color: var(--color-gold-dark); font-weight: 600; }
+.news-product-price { flex-shrink: 0; color: var(--color-text-soft); font-size: 0.82rem; }
+.news-none { margin: 0; padding: 18px 12px; color: var(--color-text-soft); font-size: 0.86rem; text-align: center; }
+
 .news-choices label { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 0.9rem; cursor: pointer; }
 .news-choices input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-lilac); }
 .news-choices small { margin-left: 4px; color: var(--color-text-soft); font-size: 0.82rem; }
@@ -50,6 +104,7 @@
 .news-test .btn { flex-shrink: 0; }
 
 .news-test input,
+.news-pick-search input,
 .news-section-head input {
   flex: 1;
   min-width: 0;
@@ -100,12 +155,24 @@
 .news-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .news-section-head h2 { margin: 0; }
 .news-section-head form { display: flex; gap: 8px; }
+/* Tre colonne corte: stanno intere anche sul telefono, "Rimuovi" compreso. */
+#iscritti .admin-table { min-width: 0; }
+#iscritti .col-actions { display: table-cell; text-align: right; }
 .news-email { overflow-wrap: anywhere; }
 .news-ok { color: var(--color-green); font-weight: 500; }
 .news-failed { color: var(--color-red); font-weight: 500; }
 .news-section td small { display: block; max-width: 360px; color: var(--color-text-soft); font-size: 0.78rem; }
 .news-pages { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; font-size: 0.85rem; }
 
+@media (max-width: 600px) {
+  #iscritti .admin-table th,
+  #iscritti .admin-table td { padding: 12px 8px; font-size: 0.8rem; }
+  #iscritti .admin-table tr > :first-child { padding-left: 14px; }
+}
+
 @media (min-width: 900px) {
   .news-compose { grid-template-columns: minmax(0, 1fr) 420px; gap: 40px; }
+  /* L'anteprima resta in vista mentre si scorre l'elenco dei prodotti. */
+  .news-preview { position: sticky; top: 20px; }
+  .news-preview iframe { height: min(720px, calc(100vh - 40px)); }
 }

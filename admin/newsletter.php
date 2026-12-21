@@ -1,7 +1,7 @@
 <?php
 /**
- * Pannello newsletter: si scrive la mail guardando l'anteprima, ci si manda
- * una prova e la si invia agli iscritti. Non parte mai niente da solo.
+ * Pannello newsletter: si scrive la mail, si scelgono prodotti e offerte
+ * guardando l'anteprima, ci si manda una prova e la si invia agli iscritti. Non parte mai niente da solo.
  *
  * Protezioni sugli invii: request_token vale una volta sola (doppio clic e
  * ricarica non inviano due volte) e la firma dell'anteprima blocca l'invio
@@ -14,16 +14,23 @@ $pdo = get_db();
 
 const NEWS_PAGE_SIZE = 25;
 const NEWS_DEFAULT_DRAFT = [
-    'subject' => 'Novità e offerte da BeautyDrops',
-    'intro' => 'Ecco le offerte attive e gli ultimi arrivi in catalogo.',
-    'with_offers' => true,
-    'with_products' => true,
+    'subject' => 'Novità da BeautyDrops',
+    'intro' => 'Una piccola selezione dal nostro catalogo.',
+    'offer_ids' => [],
+    'product_ids' => [],
 ];
 
 /** Valore di testo di un modulo: mai un array, anche se qualcuno lo invia. */
 function news_input(array $input, string $key): string
 {
     return is_string($input[$key] ?? null) ? trim($input[$key]) : '';
+}
+
+/** Numeri spuntati nel modulo, senza doppioni e nell'ordine di scelta. */
+function news_ids(array $input, string $key, int $max): array
+{
+    $ids = array_filter((array) ($input[$key] ?? []), fn($id) => is_string($id) && ctype_digit($id) && strlen($id) < 10);
+    return array_slice(array_values(array_unique(array_map('intval', $ids))), 0, $max);
 }
 
 function news_date(?string $value): string
@@ -39,7 +46,7 @@ function news_people(int $count): string
 function news_signature(array $draft, array $data): string
 {
     return hash('sha256', json_encode(
-        [$draft['subject'], $draft['intro'], $draft['with_offers'], $draft['with_products'], $data],
+        [$draft, $data],
         JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
     ));
 }
@@ -49,7 +56,7 @@ function news_draft_error(array $draft): ?string
 {
     return match (true) {
         $draft['subject'] === '' => 'Scrivi il titolo della mail.',
-        !$draft['with_offers'] && !$draft['with_products'] => 'Scegli almeno una cosa da mostrare: le offerte o i nuovi arrivi.',
+        $draft['offer_ids'] === [] && $draft['product_ids'] === [] => 'Scegli almeno un prodotto o un\'offerta da mettere nella mail.',
         default => null,
     };
 }
@@ -57,7 +64,7 @@ function news_draft_error(array $draft): ?string
 /** Anteprima della bozza; la firma ricorda che cosa ha visto l'admin. */
 function news_preview(PDO $pdo, array $draft): array
 {
-    $data = newsletter_campaign_data($pdo, $draft['with_offers'], $draft['with_products'], true);
+    $data = newsletter_campaign_data($pdo, $draft['offer_ids'], $draft['product_ids'], true);
     $_SESSION['newsletter_preview_signature'] = news_signature($draft, $data);
     return [
         'html' => newsletter_campaign_html($data, $draft['subject'], $draft['intro'], 'preview'),
@@ -65,7 +72,7 @@ function news_preview(PDO $pdo, array $draft): array
     ];
 }
 
-$draft = array_merge(NEWS_DEFAULT_DRAFT, (array) ($_SESSION['newsletter_draft'] ?? []));
+$draft = array_merge(NEWS_DEFAULT_DRAFT, array_intersect_key((array) ($_SESSION['newsletter_draft'] ?? []), NEWS_DEFAULT_DRAFT));
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!is_string($_POST['csrf_token'] ?? null) || !request_is_same_origin()) {
@@ -80,8 +87,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             // Il titolo è anche l'oggetto della mail: una riga sola.
             'subject' => mb_substr((string) preg_replace('/\s+/u', ' ', news_input($_POST, 'subject')), 0, NEWSLETTER_MAX_SUBJECT_CHARS),
             'intro' => mb_substr(news_input($_POST, 'intro'), 0, NEWSLETTER_MAX_INTRO_CHARS),
-            'with_offers' => news_input($_POST, 'with_offers') === '1',
-            'with_products' => news_input($_POST, 'with_products') === '1',
+            'offer_ids' => news_ids($_POST, 'offer_ids', NEWSLETTER_MAX_OFFERS),
+            'product_ids' => news_ids($_POST, 'product_ids', NEWSLETTER_MAX_PRODUCTS),
         ];
         $_SESSION['newsletter_draft'] = $draft;
     }
@@ -99,7 +106,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
     $error = null;
     $nonce = $_SESSION['newsletter_action_nonce'] ?? '';
-    if (!in_array($action, ['test', 'send', 'pending', 'remove', 'rebuild'], true)) {
+    if (!in_array($action, ['test', 'send', 'remove', 'rebuild'], true)) {
         $error = 'Azione non riconosciuta: ricarica la pagina.';
     } elseif (!is_string($nonce) || $nonce === '' || !hash_equals($nonce, news_input($_POST, 'request_token'))) {
         $error = 'Questa richiesta è già stata eseguita. Controlla qui sotto prima di riprovare.';
@@ -107,7 +114,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $error = news_draft_error($draft);
     }
     if ($error === null && $action === 'send') {
-        $data = newsletter_campaign_data($pdo, $draft['with_offers'], $draft['with_products'], true);
+        $data = newsletter_campaign_data($pdo, $draft['offer_ids'], $draft['product_ids'], true);
         if (news_input($_POST, 'confirm_send') !== '1') {
             $error = 'Conferma l\'invio agli iscritti.';
         } elseif (!hash_equals((string) ($_SESSION['newsletter_preview_signature'] ?? ''), news_signature($draft, $data))) {
@@ -124,14 +131,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         session_write_close();
         try {
             $result = match ($action) {
-                'test' => newsletter_send_test($pdo, news_input($_POST, 'test_email'), $draft['subject'], $draft['intro'], $draft['with_offers'], $draft['with_products']),
-                'send' => newsletter_send_campaign($pdo, $draft['subject'], $draft['intro'], $draft['with_offers'], $draft['with_products']),
-                'pending' => (function () use ($pdo): array {
-                    $sent = newsletter_send_pending_confirmations($pdo);
-                    return $sent['failed'] === 0
-                        ? ['ok' => true, 'message' => 'Mail di conferma inviate: ' . $sent['sent'] . '.']
-                        : ['ok' => false, 'message' => 'Mail di conferma inviate: ' . $sent['sent'] . ', non partite: ' . $sent['failed'] . '. Riprova tra poco.'];
-                })(),
+                'test' => newsletter_send_test($pdo, news_input($_POST, 'test_email'), $draft['subject'], $draft['intro'], $draft['offer_ids'], $draft['product_ids']),
+                'send' => newsletter_send_campaign($pdo, $draft['subject'], $draft['intro'], $draft['offer_ids'], $draft['product_ids']),
                 'rebuild' => newsletter_rebuild_list($pdo),
                 'remove' => (function () use ($pdo): array {
                     $find = $pdo->prepare('SELECT id, email, status, brevo_synced FROM newsletter_subscribers WHERE id = :id');
@@ -165,11 +166,11 @@ if (news_input($_GET, 'export') === '1') {
     header('Content-Disposition: attachment; filename="iscritti-newsletter-' . date('Y-m-d') . '.csv"');
     $output = fopen('php://output', 'w');
     fwrite($output, "\xEF\xBB\xBF");
-    fputcsv($output, ['email', 'stato', 'iscrizione', 'conferma'], ';', '"', '');
-    foreach ($pdo->query('SELECT email, status, created_at, confirmed_at FROM newsletter_subscribers ORDER BY created_at, id') as $row) {
+    fputcsv($output, ['email', 'iscrizione'], ';', '"', '');
+    foreach ($pdo->query('SELECT email, created_at FROM newsletter_subscribers ORDER BY created_at, id') as $row) {
         // Un indirizzo che inizia con = + - @ verrebbe letto come formula.
         $email = preg_match('/^[=+\-@]/', $row['email']) ? "'" . $row['email'] : $row['email'];
-        fputcsv($output, [$email, $row['status'] === 'confirmed' ? 'confermato' : 'in attesa', news_date($row['created_at']), news_date($row['confirmed_at'])], ';', '"', '');
+        fputcsv($output, [$email, news_date($row['created_at'])], ';', '"', '');
     }
     exit;
 }
@@ -183,17 +184,14 @@ newsletter_refresh_from_brevo($pdo);
 $missing = newsletter_missing_config();
 $configured = $missing === [];
 $listProblem = newsletter_list_problem($pdo);
-$counts = $pdo->query(
-    "SELECT COUNT(*) FILTER (WHERE status = 'confirmed') AS confirmed,
-            COUNT(*) FILTER (WHERE status = 'pending') AS pending,
-            COUNT(*) FILTER (WHERE status = 'pending' AND confirmation_sent_at IS NULL) AS queued
-     FROM newsletter_subscribers"
-)->fetch();
-$confirmed = (int) $counts['confirmed'];
-$pending = (int) $counts['pending'];
-$queued = (int) $counts['queued'];
+$total = (int) $pdo->query('SELECT COUNT(*) FROM newsletter_subscribers')->fetchColumn();
 
-$available = newsletter_campaign_data($pdo, true, true, true);
+$offers = $pdo->query('SELECT id, name, offer_price FROM offers WHERE active = TRUE ORDER BY created_at DESC')->fetchAll();
+// Tutto il catalogo, con i nuovi arrivi in cima: si cerca e si spunta.
+$catalog = $pdo->query(
+    'SELECT id, brand, name, variants, price, image_path, is_new_arrival FROM products
+     ORDER BY is_new_arrival DESC, brand ASC, name ASC'
+)->fetchAll();
 $preview = news_preview($pdo, $draft);
 $adminQuery = $pdo->prepare('SELECT email FROM admins WHERE id = :id');
 $adminQuery->execute(['id' => $_SESSION['admin_id']]);
@@ -202,7 +200,7 @@ $adminEmail = (string) $adminQuery->fetchColumn();
 $sendBlocked = match (true) {
     !$configured => 'Prima collega Brevo, con i passi qui sopra.',
     $listProblem !== null => 'Prima ricrea la lista degli iscritti.',
-    $confirmed === 0 => 'Potrai inviare quando ci sarà almeno un iscritto confermato.',
+    $total === 0 => 'Potrai inviare quando ci sarà almeno un iscritto.',
     default => null,
 };
 
@@ -214,7 +212,7 @@ $countQuery->execute($filterParams);
 $pageCount = max(1, (int) ceil((int) $countQuery->fetchColumn() / NEWS_PAGE_SIZE));
 $page = min($pageCount, max(1, (int) news_input($_GET, 'page')));
 $subscribersQuery = $pdo->prepare(
-    'SELECT id, email, status, created_at FROM newsletter_subscribers' . $filter
+    'SELECT id, email, created_at FROM newsletter_subscribers' . $filter
     . ' ORDER BY created_at DESC, id DESC LIMIT ' . NEWS_PAGE_SIZE . ' OFFSET ' . (($page - 1) * NEWS_PAGE_SIZE)
 );
 $subscribersQuery->execute($filterParams);
@@ -234,10 +232,10 @@ require __DIR__ . '/../includes/admin-header.php';
   <div>
     <h1>Newsletter</h1>
     <p class="admin-toolbar-meta">
-      <?= $confirmed === 1 ? '1 persona riceve' : $confirmed . ' persone ricevono' ?> le tue mail<?= $pending > 0 ? ', ' . $pending . ($pending === 1 ? ' deve' : ' devono') . ' ancora confermare' : '' ?>.
+      <?= $total === 1 ? '1 persona riceve' : $total . ' persone ricevono' ?> le tue mail.
     </p>
   </div>
-  <?php if ($confirmed + $pending > 0): ?>
+  <?php if ($total > 0): ?>
     <a href="<?= h(url('admin/newsletter.php?export=1')) ?>" class="btn btn-small">Scarica l'elenco</a>
   <?php endif; ?>
 </div>
@@ -253,6 +251,7 @@ require __DIR__ . '/../includes/admin-header.php';
     <ol>
       <li>Crea un account su <a href="https://www.brevo.com/it/" target="_blank" rel="noopener">brevo.com</a>. Nella pagina dei mittenti aggiungi l'indirizzo da cui vuoi scrivere e confermalo.</li>
       <li>Sempre su Brevo, nella pagina "SMTP e API", crea una chiave API e copiala.</li>
+      <li>Su Brevo apri "Security", poi "Authorized IPs", e spegni "Block unknown IP addresses": altrimenti rifiuta il sito.</li>
       <li>
         Su Railway apri il servizio del sito, poi "Variables", e aggiungi:
         <ul>
@@ -267,17 +266,12 @@ require __DIR__ . '/../includes/admin-header.php';
   </section>
 <?php endif; ?>
 
-<?php if ($listProblem !== null || ($configured && $queued > 0)): ?>
+<?php if ($listProblem !== null): ?>
   <form method="post" class="news-panel news-notice">
     <?= csrf_field() ?>
     <input type="hidden" name="request_token" value="<?= h($requestToken) ?>">
-    <?php if ($listProblem !== null): ?>
-      <p><?= h($listProblem) ?></p>
-      <button class="btn btn-lilac" type="submit" name="action" value="rebuild">Ricrea la lista</button>
-    <?php else: ?>
-      <p><?= $queued === 1 ? 'Una persona si è iscritta ma non ha' : $queued . ' persone si sono iscritte ma non hanno' ?> ancora ricevuto la mail di conferma.</p>
-      <button class="btn btn-lilac" type="submit" name="action" value="pending">Invia le conferme</button>
-    <?php endif; ?>
+    <p><?= h($listProblem) ?></p>
+    <button class="btn btn-lilac" type="submit" name="action" value="rebuild">Ricrea la lista</button>
   </form>
 <?php endif; ?>
 
@@ -293,20 +287,48 @@ require __DIR__ . '/../includes/admin-header.php';
     </div>
     <div class="form-row">
       <label for="news-intro">Messaggio</label>
-      <textarea id="news-intro" name="intro" rows="4" maxlength="<?= NEWSLETTER_MAX_INTRO_CHARS ?>"><?= h($draft['intro']) ?></textarea>
+      <textarea id="news-intro" name="intro" rows="3" maxlength="<?= NEWSLETTER_MAX_INTRO_CHARS ?>"><?= h($draft['intro']) ?></textarea>
     </div>
-    <fieldset class="news-choices">
-      <legend>Cosa mostrare</legend>
-      <label>
-        <input type="checkbox" name="with_offers" value="1" <?= $draft['with_offers'] ? 'checked' : '' ?>>
-        <span>Offerte attive <small><?= count($available['offers']) ?: 'nessuna al momento' ?></small></span>
-      </label>
-      <label>
-        <input type="checkbox" name="with_products" value="1" <?= $draft['with_products'] ? 'checked' : '' ?>>
-        <span>Nuovi arrivi <small><?= count($available['products']) ?: 'nessuno al momento' ?></small></span>
-      </label>
+
+    <fieldset class="news-pick" id="newsPick" data-max="<?= NEWSLETTER_MAX_PRODUCTS ?>" data-picked="<?= h(json_encode($draft['product_ids'])) ?>">
+      <legend>Prodotti nella mail <small id="newsCount"></small></legend>
+      <ul class="news-picked" id="newsPicked"></ul>
+      <div class="news-pick-search">
+        <label class="visually-hidden" for="news-product-search">Cerca un prodotto da aggiungere</label>
+        <input id="news-product-search" type="search" placeholder="Cerca per nome o brand" autocomplete="off">
+        <button type="button" class="btn btn-small" id="newsClear" hidden>Togli tutti</button>
+      </div>
+      <div class="news-catalog" id="newsCatalog" tabindex="-1">
+        <?php foreach ($catalog as $product): ?>
+          <?php $productName = display_product_name((string) $product['name'], decode_variants($product['variants'] ?? null)); ?>
+          <label class="news-product" data-search="<?= h(mb_strtolower($product['brand'] . ' ' . $product['name'])) ?>">
+            <input type="checkbox" value="<?= (int) $product['id'] ?>">
+            <?php if (!empty($product['image_path'])): ?>
+              <img src="<?= h(url($product['image_path'])) ?>" alt="" width="44" height="44" loading="lazy">
+            <?php else: ?>
+              <span class="news-product-blank"></span>
+            <?php endif; ?>
+            <span class="news-product-name"><small><?= h($product['brand']) ?><?= $product['is_new_arrival'] ? ' <b>Nuovo</b>' : '' ?></small><?= h($productName) ?></span>
+            <span class="news-product-price"><?= $product['price'] !== null ? h(format_price((float) $product['price'])) : '' ?></span>
+          </label>
+        <?php endforeach; ?>
+        <p class="news-none" id="newsNone" hidden>Nessun prodotto con questo nome.</p>
+      </div>
     </fieldset>
-    <p class="form-error" id="newsEmpty" <?= $preview['empty'] ? '' : 'hidden' ?>>La mail è senza prodotti: attiva un'offerta o segna qualche prodotto come nuovo arrivo.</p>
+
+    <?php if ($offers !== []): ?>
+      <fieldset class="news-choices">
+        <legend>Offerte nella mail</legend>
+        <?php foreach ($offers as $offer): ?>
+          <label>
+            <input type="checkbox" name="offer_ids[]" value="<?= (int) $offer['id'] ?>" <?= in_array((int) $offer['id'], $draft['offer_ids'], true) ? 'checked' : '' ?>>
+            <span><?= h($offer['name']) ?> <small><?= h(format_price((float) $offer['offer_price'])) ?></small></span>
+          </label>
+        <?php endforeach; ?>
+      </fieldset>
+    <?php endif; ?>
+
+    <p class="field-hint" id="newsEmpty" <?= $preview['empty'] ? '' : 'hidden' ?>>Scegli almeno un prodotto o un'offerta da mettere nella mail.</p>
     <button type="submit" name="action" value="preview" class="btn btn-small" id="newsRefresh">Aggiorna l'anteprima</button>
 
     <div class="news-test">
@@ -317,14 +339,14 @@ require __DIR__ . '/../includes/admin-header.php';
       </div>
     </div>
 
-    <button type="button" class="btn btn-lilac btn-block" id="newsSend" <?= $sendBlocked !== null ? 'disabled' : '' ?>><?= $confirmed > 0 ? 'Invia a ' . news_people($confirmed) : 'Invia agli iscritti' ?></button>
+    <button type="button" class="btn btn-lilac btn-block" id="newsSend" <?= $sendBlocked !== null ? 'disabled' : '' ?>><?= $total > 0 ? 'Invia a ' . news_people($total) : 'Invia agli iscritti' ?></button>
     <?php if ($sendBlocked !== null): ?>
       <p class="field-hint"><?= h($sendBlocked) ?></p>
     <?php endif; ?>
 
     <dialog class="news-dialog" id="newsDialog" aria-labelledby="news-dialog-title">
-      <h2 id="news-dialog-title">Vuoi inviare la mail a <?= news_people($confirmed) ?>?</h2>
-      <p>Parte subito e non si può annullare.</p>
+      <h2 id="news-dialog-title">Vuoi inviare la mail a <?= news_people($total) ?>?</h2>
+      <p><span id="newsSummary"></span> Parte subito e non si può annullare.</p>
       <input type="hidden" name="confirm_send" value="1">
       <div>
         <button type="submit" name="action" value="send" class="btn btn-lilac">Invia adesso</button>
@@ -341,7 +363,7 @@ require __DIR__ . '/../includes/admin-header.php';
 <section class="news-section" id="iscritti" aria-labelledby="news-subscribers-title">
   <div class="news-section-head">
     <h2 id="news-subscribers-title">Iscritti</h2>
-    <?php if ($confirmed + $pending > NEWS_PAGE_SIZE || $search !== ''): ?>
+    <?php if ($total > NEWS_PAGE_SIZE || $search !== ''): ?>
       <form method="get" action="<?= h(url('admin/newsletter.php')) ?>#iscritti" role="search">
         <label class="visually-hidden" for="news-search">Cerca un indirizzo</label>
         <input id="news-search" type="search" name="q" value="<?= h($search) ?>" maxlength="<?= NEWSLETTER_MAX_EMAIL_CHARS ?>" placeholder="Cerca un indirizzo">
@@ -350,16 +372,15 @@ require __DIR__ . '/../includes/admin-header.php';
     <?php endif; ?>
   </div>
   <?php if ($subscribers === []): ?>
-    <p class="empty-state"><?= $search !== '' ? 'Nessun indirizzo contiene "' . h($search) . '".' : 'Nessuno si è ancora iscritto. Il modulo è in fondo alla home e nel footer delle altre pagine.' ?></p>
+    <p class="empty-state"><?= $search !== '' ? 'Nessun indirizzo contiene "' . h($search) . '".' : 'Nessuno si è ancora iscritto. Il modulo è in home, sotto le categorie, e nel footer di ogni pagina.' ?></p>
   <?php else: ?>
     <div class="admin-table-wrap">
       <table class="admin-table">
-        <thead><tr><th>Email</th><th>Stato</th><th>Iscrizione</th><th></th></tr></thead>
+        <thead><tr><th>Email</th><th>Iscrizione</th><th></th></tr></thead>
         <tbody>
           <?php foreach ($subscribers as $subscriber): ?>
             <tr>
               <td class="news-email"><?= h($subscriber['email']) ?></td>
-              <td><?= $subscriber['status'] === 'confirmed' ? '<span class="news-ok">Confermato</span>' : 'Deve confermare' ?></td>
               <td><?= h(news_date($subscriber['created_at'])) ?></td>
               <td class="col-actions">
                 <form method="post" class="inline-form" onsubmit="return confirm('Togliere questo indirizzo dalla newsletter?');">
@@ -395,7 +416,7 @@ require __DIR__ . '/../includes/admin-header.php';
           <tr>
             <td><?= h(news_date($campaign['created_at'])) ?></td>
             <td><?= h($campaign['subject']) ?></td>
-            <td>Offerte: <?= (int) $campaign['offers_count'] ?>, nuovi arrivi: <?= (int) $campaign['products_count'] ?></td>
+            <td>Prodotti: <?= (int) $campaign['products_count'] ?>, offerte: <?= (int) $campaign['offers_count'] ?></td>
             <td>
               <?php if ($campaign['sent']): ?>
                 <span class="news-ok">Inviata a <?= news_people((int) $campaign['recipients']) ?></span>

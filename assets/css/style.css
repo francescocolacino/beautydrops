@@ -705,16 +705,25 @@ button, input, select, textarea { font-family: inherit; }
 .newsletter-error { margin: 10px 0 0 18px; color: #97274a; font-size: 0.86rem; font-weight: 500; }
 .newsletter-error:empty { display: none; }
 
-.newsletter-terms {
+/* Consenso: il quadratino resta grande abbastanza per il dito. */
+.newsletter-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   max-width: 480px;
   margin: 12px 0 0;
-  padding: 0 18px;
+  padding: 0 6px;
   color: #5b4c70;
-  font-size: 0.78rem;
-  line-height: 1.55;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-wrap: balance;
+  text-align: left;
+  cursor: pointer;
 }
 
-.newsletter-terms a,
+.newsletter-consent input { flex-shrink: 0; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--color-lilac); cursor: pointer; }
+
+.newsletter-consent a,
 .newsletter-again { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Campo civetta per i programmi automatici: fuori dallo schermo. */
@@ -920,7 +929,6 @@ button, input, select, textarea { font-family: inherit; }
 .mail-page-text { max-width: 28em; margin: 14px auto 26px; }
 .mail-page .newsletter-signup { max-width: 480px; margin: 0 auto; }
 .mail-page-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.mail-page-link { display: inline-block; margin-top: 16px; padding: 6px; font-size: 0.88rem; text-decoration: underline; text-underline-offset: 3px; }
 
 .legal-page { max-width: 720px; padding-top: 52px; padding-bottom: 60px; }
 .legal-page h1 { font-size: clamp(1.8rem, 5vw, 2.4rem); }
@@ -1866,7 +1874,8 @@ button, input, select, textarea { font-family: inherit; }
 
 .newsletter-signup-dark .newsletter-field input { color: var(--color-cream); }
 .newsletter-signup-dark .newsletter-field input::placeholder { color: var(--color-cream-soft); }
-.newsletter-signup-dark .newsletter-terms { color: var(--color-cream-soft); }
+.newsletter-signup-dark .newsletter-consent { color: var(--color-cream-soft); }
+.newsletter-signup-dark .newsletter-consent input { accent-color: #e8d29d; }
 .newsletter-signup-dark .newsletter-error { color: #ffd2de; }
 .newsletter-signup-dark .newsletter-done-title { color: var(--color-cream); }
 
@@ -1874,7 +1883,7 @@ button, input, select, textarea { font-family: inherit; }
 .newsletter-card .newsletter-field { background: var(--color-surface); }
 .newsletter-card .newsletter-field input { color: var(--color-text); }
 .newsletter-card .newsletter-field input::placeholder { color: var(--color-text-soft); }
-.newsletter-card .newsletter-terms { margin-top: 8px; font-size: 0.74rem; }
+.newsletter-card .newsletter-consent { margin-top: 10px; font-size: 0.78rem; }
 .newsletter-card .newsletter-done-title { font-size: 1.15rem; }
 .newsletter-card .newsletter-done { font-size: 0.86rem; }
 
